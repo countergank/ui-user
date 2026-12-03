@@ -99,9 +99,10 @@ export function TwoFactorChallengeForm({
               <FormControl>
                 <Input
                   type="text"
-                  inputMode="numeric"
+                  inputMode="text"
+                  autoCapitalize="none"
                   autoComplete="one-time-code"
-                  maxLength={6}
+                  maxLength={10}
                   placeholder="123456"
                   aria-describedby="challenge-code-hint"
                   {...field}

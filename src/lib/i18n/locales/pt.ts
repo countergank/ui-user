@@ -358,18 +358,21 @@ export const pt: {
     },
     challenge: {
       title: "Verificação de segundo fator",
-      subtitle: "Informe o código de 6 dígitos do seu app autenticador.",
+      subtitle:
+        "Informe o código de 6 dígitos do seu app autenticador ou um código de recuperação.",
       fields: {
         code: "Código de verificação",
       },
-      codeHint: "O código é renovado a cada 30 segundos. O desafio expira em 5 minutos.",
+      codeHint:
+        "O código é renovado a cada 30 segundos. O desafio expira em 5 minutos. Você também pode usar um código de recuperação de 10 caracteres.",
       submit: "Verificar e entrar",
       backToLogin: "Voltar ao início de sessão",
       backConfirm: "Voltar? O código que você digitou será perdido.",
       expiredNotice: "Sua sessão de verificação expirou. Entre novamente com sua senha.",
       errors: {
         codeRequired: "Informe o código de verificação.",
-        codeInvalid: "Informe o código de 6 dígitos do seu app autenticador.",
+        codeInvalid:
+          "Informe o código de 6 dígitos do seu app ou um código de recuperação de 10 caracteres.",
       },
     },
     forgot: {

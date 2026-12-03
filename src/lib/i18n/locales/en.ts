@@ -338,11 +338,12 @@ export const en = {
     },
     challenge: {
       title: "Two-factor verification",
-      subtitle: "Enter the 6-digit code from your authenticator app.",
+      subtitle: "Enter the 6-digit code from your authenticator app or a recovery code.",
       fields: {
         code: "Verification code",
       },
-      codeHint: "The code refreshes every 30 seconds. The challenge expires after 5 minutes.",
+      codeHint:
+        "The code refreshes every 30 seconds. The challenge expires after 5 minutes. You can also use a 10-character recovery code.",
       submit: "Verify and sign in",
       backToLogin: "Back to sign in",
       backConfirm: "Go back? The code you typed will be lost.",

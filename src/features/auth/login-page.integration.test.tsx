@@ -194,6 +194,26 @@ describe("login page — two-factor challenge", () => {
     expect(sessionStore.getState().user).toEqual(AUTH.user);
   });
 
+  it("completes the session with a recovery code", async () => {
+    let received: unknown = null;
+    server.use(
+      http.post(LOGIN_URL, () => pendingChallenge()),
+      http.post(CHALLENGE_URL, async ({ request }) => {
+        received = await request.json();
+        return HttpResponse.json(AUTH);
+      }),
+    );
+
+    renderPage();
+    await submitCredentials();
+    await submitChallengeCode("A2C4D6E8F9");
+
+    await waitFor(() => {
+      expect(sessionStore.getState().status).toBe("authenticated");
+    });
+    expect(received).toEqual({ challengeToken: "tok-1", code: "A2C4D6E8F9" });
+  });
+
   it("shows the invalid-code message and keeps the input enabled for a retry", async () => {
     server.use(
       http.post(LOGIN_URL, () => pendingChallenge()),

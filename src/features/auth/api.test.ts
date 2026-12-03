@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { AppError } from "@/lib/errors";
 import { httpClient } from "@/lib/session/session";
 
-import { confirmEmailChange, revertEmailChange } from "./api";
+import { confirmEmailChange, revertEmailChange, verifyTwoFactorChallenge } from "./api";
 
 const requestSpy = vi.spyOn(httpClient, "request");
 
@@ -24,6 +25,33 @@ describe("confirmEmailChange", () => {
     expect(path).toBe("/auth/confirm-email-change");
     expect(options.method).toBe("POST");
     expect(options.body).toEqual({ token: "58fcd204-0a43-47db-995e-84e44b7000c0" });
+  });
+});
+
+describe("verifyTwoFactorChallenge", () => {
+  it("posts a recovery code on /auth/2fa/challenge and resolves with the auth response", async () => {
+    requestSpy.mockResolvedValue({});
+
+    await verifyTwoFactorChallenge("tok-1", "A2C4D6E8F9");
+
+    expect(requestSpy).toHaveBeenCalledTimes(1);
+    const [path, options] = requestSpy.mock.calls[0] as [
+      string,
+      { method?: string; body?: unknown },
+    ];
+    expect(path).toBe("/auth/2fa/challenge");
+    expect(options.method).toBe("POST");
+    expect(options.body).toEqual({ challengeToken: "tok-1", code: "A2C4D6E8F9" });
+  });
+
+  it("rejects a recovery code with a letter outside Crockford base32 before any traffic", async () => {
+    const error = await verifyTwoFactorChallenge("tok-1", "A2C4D6E8FI").catch(
+      (thrown: unknown) => thrown,
+    );
+
+    expect(error).toBeInstanceOf(AppError);
+    expect((error as AppError).code).toBe("UA-AUTH-013");
+    expect(requestSpy).not.toHaveBeenCalled();
   });
 });
 
