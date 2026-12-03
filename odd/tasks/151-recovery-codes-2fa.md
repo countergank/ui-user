@@ -20,13 +20,13 @@ No-objetivos (de #151): baja del segundo factor (api-user #570, ticket aparte), 
 
 | ID | Specs | Route | Commit |
 |---|---|---|---|
-| T1 | S3 | Ampliar `twoFactorActivationSchema` con `recoveryCodes: string[]` y el schema de `/auth/me` con `recoveryCodesRemaining` | |
-| T2 | S1, S2 | Vista única de códigos tras activación: 10 códigos, aviso, copia individual y set, gate de confirmación | |
-| T3 | S4 | Regeneración con confirmación de invalidación, muestra el set nuevo una única vez | |
-| T4 | S5 | Contador `recoveryCodesRemaining` visible en la sección 2FA del perfil | |
-| T5 | S6 | Challenge del login acepta recovery codes (6 dígitos o 10 chars Crockford base32, case-insensitive) con hint | |
-| T6 | S7 | Copys i18n es/en/pt | |
-| T7 | S8 | Tests de integración del flujo completo | |
+| T1 | S3 | Ampliar `twoFactorActivationSchema` con `recoveryCodes: string[]` y el schema de `/auth/me` con `recoveryCodesRemaining` | 64b1529, 587f96b |
+| T2 | S1, S2 | Vista única de códigos tras activación: 10 códigos, aviso, copia individual y set, gate de confirmación | 587f96b |
+| T3 | S4 | Regeneración con confirmación de invalidación, muestra el set nuevo una única vez | 587f96b |
+| T4 | S5 | Contador `recoveryCodesRemaining` visible en la sección 2FA del perfil | 587f96b |
+| T5 | S6 | Challenge del login acepta recovery codes (6 dígitos o 10 chars Crockford base32, case-insensitive) con hint | 64b1529 |
+| T6 | S7 | Copys i18n es/en/pt | 64b1529, 587f96b |
+| T7 | S8 | Tests de integración del flujo completo | 64b1529, 587f96b |
 
 ## Log
 
