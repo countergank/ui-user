@@ -351,7 +351,7 @@ export const en = {
         "Your verification code session expired. Please sign in with your password again.",
       errors: {
         codeRequired: "Enter the verification code.",
-        codeInvalid: "Enter the 6-digit code from your authenticator app.",
+        codeInvalid: "Enter the 6-digit code from your app or a 10-character recovery code.",
       },
     },
     forgot: {
@@ -964,6 +964,31 @@ export const en = {
       activated: "Second factor activated.",
       activatedDescription: "From now on, sign-in asks for the code from your app.",
       reenrollHint: "Start the enrollment again to get a new code.",
+      recovery: {
+        title: "Recovery codes",
+        warning: "Save these codes now: they will never be shown again.",
+        description:
+          "If you lose your authenticator device, each code lets you sign in exactly once.",
+        copyCode: "Copy code",
+        copyAll: "Copy all",
+        copied: "Copied",
+        copyFailed: "Could not copy",
+        savedLabel: "I saved my codes in a safe place",
+        continue: "Continue",
+        remaining_one: "You have {{count}} recovery code left.",
+        remaining_other: "You have {{count}} recovery codes left.",
+        regenerate: "Regenerate codes",
+        regenerating: "Regenerating…",
+        confirm: {
+          title: "Regenerate recovery codes",
+          description:
+            "Your current codes stop working immediately and you will receive a new set shown exactly once.",
+          passwordLabel: "Current password",
+          passwordRequired: "Enter your current password.",
+          action: "Regenerate",
+          cancel: "Cancel",
+        },
+      },
       errors: {
         codeInvalid: "Enter the 6-digit code from your app.",
       },

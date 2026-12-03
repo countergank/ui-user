@@ -17,6 +17,7 @@ const USER_PROFILE = {
   email: "user@example.com",
   role: "user",
   permissions: ["user:read", "user:update"],
+  recoveryCodesRemaining: 10,
 };
 
 let meRequests = 0;

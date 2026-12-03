@@ -100,12 +100,16 @@ describe("enrollTwoFactor", () => {
 });
 
 describe("activateTwoFactor", () => {
-  it("posts the code on /auth/2fa/activate and returns the activation flag", async () => {
-    requestSpy.mockResolvedValue({ twoFactorEnabled: true });
+  it("posts the code on /auth/2fa/activate and returns the activation flag with the recovery codes", async () => {
+    const activation = {
+      twoFactorEnabled: true,
+      recoveryCodes: ["AAAA-BBBB-CC", "DDDD-EEEE-FF", "GGGG-HHHH-II"],
+    };
+    requestSpy.mockResolvedValue(activation);
 
     const result = await activateTwoFactor("123456");
 
-    expect(result).toEqual({ twoFactorEnabled: true });
+    expect(result).toEqual(activation);
     expect(requestSpy).toHaveBeenCalledTimes(1);
     const [path, options] = requestSpy.mock.calls[0] as [
       string,
@@ -130,6 +134,14 @@ describe("activateTwoFactor", () => {
     expect(error).toBeInstanceOf(AppError);
     expect((error as AppError).code).toBe("UA-AUTH-013");
     expect(requestSpy).not.toHaveBeenCalled();
+  });
+
+  it("rejects a response missing the recovery codes as a contract drift", async () => {
+    requestSpy.mockResolvedValue({ twoFactorEnabled: true });
+
+    const error = await activateTwoFactor("123456").catch((thrown: unknown) => thrown);
+
+    expect(error).toBeInstanceOf(ZodError);
   });
 
   it("rejects a response that drifts from the activation contract", async () => {

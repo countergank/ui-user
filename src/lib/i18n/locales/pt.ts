@@ -987,6 +987,31 @@ export const pt: {
       activated: "Segundo fator ativado.",
       activatedDescription: "De agora em diante, entrar pedirá o código do seu app.",
       reenrollHint: "Inicie o registro novamente para obter um código novo.",
+      recovery: {
+        title: "Códigos de recuperação",
+        warning: "Guarde estes códigos agora: eles não serão exibidos novamente.",
+        description:
+          "Se você perder seu dispositivo autenticador, cada código permite entrar exatamente uma vez.",
+        copyCode: "Copiar código",
+        copyAll: "Copiar todos",
+        copied: "Copiado",
+        copyFailed: "Não foi possível copiar",
+        savedLabel: "Guardei meus códigos em um lugar seguro",
+        continue: "Continuar",
+        remaining_one: "Você tem {{count}} código de recuperação restante.",
+        remaining_other: "Você tem {{count}} códigos de recuperação restantes.",
+        regenerate: "Regenerar códigos",
+        regenerating: "Regenerando…",
+        confirm: {
+          title: "Regenerar códigos de recuperação",
+          description:
+            "Seus códigos atuais deixam de funcionar imediatamente e você receberá um conjunto novo exibido uma única vez.",
+          passwordLabel: "Senha atual",
+          passwordRequired: "Informe sua senha atual.",
+          action: "Regenerar",
+          cancel: "Cancelar",
+        },
+      },
       errors: {
         codeInvalid: "Digite o código de 6 dígitos do seu app.",
       },

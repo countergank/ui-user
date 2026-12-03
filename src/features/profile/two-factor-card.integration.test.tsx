@@ -17,6 +17,8 @@ import { TwoFactorCard } from "./two-factor-card";
 const ENROLL_URL = "https://test.invalid/auth/2fa/enroll";
 const ACTIVATE_URL = "https://test.invalid/auth/2fa/activate";
 const REFRESH_URL = "https://test.invalid/auth/refresh";
+const ME_URL = "https://test.invalid/auth/me";
+const REGENERATE_URL = "https://test.invalid/auth/2fa/recovery-codes/regenerate";
 
 const t = i18n.getFixedT(null, "profile");
 const tCommon = i18n.getFixedT(null, "common");
@@ -26,11 +28,27 @@ const ENROLLMENT = {
   otpauthUrl: "otpauth://totp/Countergank:mcabrera?secret=JBSWY3DPEHPK3PXP",
 };
 
+const RECOVERY_CODES = ["A2C4D6E8F9", "G7HJ9KM2NP", "QRTVWXYZ23"];
+
+const NEW_RECOVERY_CODES = ["QW34RTY6F9", "ASD8FGH2JK", "ZXCVBNM1QW"];
+
+const ME_RESPONSE = {
+  id: "u1",
+  name: "Martina",
+  lastName: "Cabrera",
+  email: "mcabrera@countergank.com",
+  role: "user",
+  permissions: [],
+  avatarUrl: null,
+  recoveryCodesRemaining: 0,
+};
+
 let enrollCount = 0;
 let activateCount = 0;
 let activateBody: { code?: string } | null = null;
 
 const server = setupServer(
+  http.get(ME_URL, () => HttpResponse.json(ME_RESPONSE)),
   http.post(REFRESH_URL, () =>
     HttpResponse.json({ accessToken: "access-2", refreshToken: "refresh-2" }),
   ),
@@ -43,7 +61,7 @@ const server = setupServer(
     activateCount += 1;
     activateBody = (await request.json()) as { code?: string };
 
-    return HttpResponse.json({ twoFactorEnabled: true });
+    return HttpResponse.json({ twoFactorEnabled: true, recoveryCodes: RECOVERY_CODES });
   }),
 );
 
@@ -184,18 +202,23 @@ describe("TwoFactorCard", () => {
     }
   });
 
-  it("activates with the 6-digit code and shows the activated state", async () => {
+  it("activates with the 6-digit code and shows the activated state after the saved gate", async () => {
     renderCard();
     const user = userEvent.setup();
 
     await enroll();
     await submitCode(user, "123456");
 
+    expect(await screen.findByTestId("recovery-codes-view")).toBeInTheDocument();
+    expect(activateCount).toBe(1);
+    expect(activateBody).toEqual({ code: "123456" });
+
+    await user.click(screen.getByLabelText(t("twoFactor.recovery.savedLabel")));
+    await user.click(screen.getByRole("button", { name: t("twoFactor.recovery.continue") }));
+
     expect(await screen.findByText(t("twoFactor.activated"))).toBeInTheDocument();
     expect(screen.queryByTestId("two-factor-qr")).toBeNull();
     expect(screen.queryByLabelText(t("twoFactor.fields.code"))).toBeNull();
-    expect(activateCount).toBe(1);
-    expect(activateBody).toEqual({ code: "123456" });
   });
 
   it("shows the catalog copy for an invalid code and stays retryable", async () => {
@@ -225,12 +248,16 @@ describe("TwoFactorCard", () => {
         activateCount += 1;
         activateBody = (await request.json()) as { code?: string };
 
-        return HttpResponse.json({ twoFactorEnabled: true });
+        return HttpResponse.json({ twoFactorEnabled: true, recoveryCodes: RECOVERY_CODES });
       }),
     );
     const code = screen.getByLabelText(t("twoFactor.fields.code"));
     await user.clear(code);
     await submitCode(user, "123456");
+
+    expect(await screen.findByTestId("recovery-codes-view")).toBeInTheDocument();
+    await user.click(screen.getByLabelText(t("twoFactor.recovery.savedLabel")));
+    await user.click(screen.getByRole("button", { name: t("twoFactor.recovery.continue") }));
 
     expect(await screen.findByText(t("twoFactor.activated"))).toBeInTheDocument();
     expect(screen.queryByTestId("two-factor-activate-error")).toBeNull();
@@ -317,5 +344,206 @@ describe("TwoFactorCard", () => {
     await goToConfirmStep(user);
 
     expect(await axe(container)).toHaveNoViolations();
+  });
+});
+
+describe("TwoFactorCard recovery codes", () => {
+  it("treats UA-AUTH-015 as an already-active second factor instead of an enrollment error", async () => {
+    server.use(
+      http.get(ME_URL, () => HttpResponse.json({ ...ME_RESPONSE, recoveryCodesRemaining: 10 })),
+      http.post(ENROLL_URL, () =>
+        HttpResponse.json(
+          { statusCode: 409, code: "UA-AUTH-015", message: "already active" },
+          { status: 409 },
+        ),
+      ),
+    );
+    renderCard();
+
+    expect(await screen.findByText(t("twoFactor.activated"))).toBeInTheDocument();
+    expect(screen.queryByTestId("two-factor-enroll-error")).toBeNull();
+    expect(screen.queryByRole("button", { name: t("twoFactor.actions.retry") })).toBeNull();
+    expect(
+      await screen.findByText(t("twoFactor.recovery.remaining", { count: 10 })),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: t("twoFactor.recovery.regenerate") }),
+    ).toBeInTheDocument();
+  });
+
+  it("offers regeneration to an active second factor with no codes left", async () => {
+    server.use(
+      http.get(ME_URL, () => HttpResponse.json({ ...ME_RESPONSE, recoveryCodesRemaining: 0 })),
+      http.post(ENROLL_URL, () =>
+        HttpResponse.json(
+          { statusCode: 409, code: "UA-AUTH-015", message: "already active" },
+          { status: 409 },
+        ),
+      ),
+    );
+    renderCard();
+
+    expect(await screen.findByText(t("twoFactor.activated"))).toBeInTheDocument();
+    expect(screen.getByText(t("twoFactor.recovery.remaining", { count: 0 }))).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: t("twoFactor.recovery.regenerate") }),
+    ).toBeInTheDocument();
+  });
+  it("shows the recovery codes once after activation and gates closing on the saved confirmation", async () => {
+    renderCard();
+    const user = userEvent.setup();
+
+    await enroll();
+    await submitCode(user, "123456");
+
+    expect(await screen.findByTestId("recovery-codes-view")).toBeInTheDocument();
+    expect(screen.getByText(t("twoFactor.recovery.title"))).toBeInTheDocument();
+    expect(screen.getByText(t("twoFactor.recovery.warning"))).toBeInTheDocument();
+    for (const code of RECOVERY_CODES) {
+      expect(screen.getByText(code)).toBeInTheDocument();
+    }
+
+    const continueButton = screen.getByRole("button", {
+      name: t("twoFactor.recovery.continue"),
+    });
+    expect(continueButton).toBeDisabled();
+
+    await user.click(screen.getByLabelText(t("twoFactor.recovery.savedLabel")));
+    expect(continueButton).toBeEnabled();
+
+    await user.click(continueButton);
+
+    expect(await screen.findByText(t("twoFactor.activated"))).toBeInTheDocument();
+    for (const code of RECOVERY_CODES) {
+      expect(screen.queryByText(code)).toBeNull();
+    }
+  });
+
+  it("copies one code and the whole set to the clipboard", async () => {
+    const user = userEvent.setup();
+    const writeText = vi.fn(() => Promise.resolve());
+    const originalClipboard = navigator.clipboard;
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText },
+      configurable: true,
+    });
+
+    try {
+      renderCard();
+
+      await enroll();
+      await submitCode(user, "123456");
+      await screen.findByTestId("recovery-codes-view");
+
+      await user.click(
+        screen.getByRole("button", {
+          name: `${t("twoFactor.recovery.copyCode")} ${RECOVERY_CODES[0]}`,
+        }),
+      );
+      expect(writeText).toHaveBeenCalledWith(RECOVERY_CODES[0]);
+
+      await user.click(screen.getByRole("button", { name: t("twoFactor.recovery.copyAll") }));
+      expect(writeText).toHaveBeenCalledWith(RECOVERY_CODES.join("\n"));
+    } finally {
+      Object.defineProperty(navigator, "clipboard", {
+        value: originalClipboard,
+        configurable: true,
+      });
+    }
+  });
+
+  it("shows the remaining count once the second factor is active", async () => {
+    server.use(
+      http.get(ME_URL, () =>
+        HttpResponse.json({
+          ...ME_RESPONSE,
+          recoveryCodesRemaining: activateCount > 0 ? 10 : 0,
+        }),
+      ),
+    );
+    renderCard();
+    const user = userEvent.setup();
+
+    await enroll();
+    await submitCode(user, "123456");
+
+    expect(await screen.findByTestId("recovery-codes-view")).toBeInTheDocument();
+    await user.click(screen.getByLabelText(t("twoFactor.recovery.savedLabel")));
+    await user.click(screen.getByRole("button", { name: t("twoFactor.recovery.continue") }));
+
+    expect(await screen.findByText(t("twoFactor.activated"))).toBeInTheDocument();
+    expect(
+      await screen.findByText(t("twoFactor.recovery.remaining", { count: 10 })),
+    ).toBeInTheDocument();
+  });
+
+  it("regenerates the set with the current password and shows the new codes once", async () => {
+    server.use(
+      http.get(ME_URL, () => HttpResponse.json({ ...ME_RESPONSE, recoveryCodesRemaining: 3 })),
+    );
+    let regenerateBody: unknown = null;
+    server.use(
+      http.post(REGENERATE_URL, async ({ request }) => {
+        regenerateBody = await request.json();
+        return HttpResponse.json({ recoveryCodes: NEW_RECOVERY_CODES });
+      }),
+    );
+    renderCard();
+    const user = userEvent.setup();
+
+    expect(
+      await screen.findByText(t("twoFactor.recovery.remaining", { count: 3 })),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: t("twoFactor.recovery.regenerate") }));
+
+    const passwordField = await screen.findByLabelText(
+      t("twoFactor.recovery.confirm.passwordLabel"),
+    );
+    expect(screen.getByText(t("twoFactor.recovery.confirm.description"))).toBeInTheDocument();
+
+    await user.type(passwordField, "S3cret@2026");
+    await user.click(screen.getByRole("button", { name: t("twoFactor.recovery.confirm.action") }));
+
+    expect(await screen.findByTestId("recovery-codes-view")).toBeInTheDocument();
+    for (const code of NEW_RECOVERY_CODES) {
+      expect(screen.getByText(code)).toBeInTheDocument();
+    }
+    expect(regenerateBody).toEqual({ currentPassword: "S3cret@2026" });
+
+    await user.click(screen.getByLabelText(t("twoFactor.recovery.savedLabel")));
+    await user.click(screen.getByRole("button", { name: t("twoFactor.recovery.continue") }));
+
+    expect(
+      await screen.findByText(t("twoFactor.recovery.remaining", { count: 3 })),
+    ).toBeInTheDocument();
+  });
+
+  it("keeps the regenerate dialog open with the catalog error on a wrong password", async () => {
+    server.use(
+      http.get(ME_URL, () => HttpResponse.json({ ...ME_RESPONSE, recoveryCodesRemaining: 3 })),
+      http.post(REGENERATE_URL, () =>
+        HttpResponse.json(
+          { statusCode: 401, code: "UA-AUTH-002", message: "invalid credentials" },
+          { status: 401 },
+        ),
+      ),
+    );
+    renderCard();
+    const user = userEvent.setup();
+
+    await screen.findByText(t("twoFactor.recovery.remaining", { count: 3 }));
+    await user.click(screen.getByRole("button", { name: t("twoFactor.recovery.regenerate") }));
+
+    await user.type(
+      await screen.findByLabelText(t("twoFactor.recovery.confirm.passwordLabel")),
+      "WrongPassword1",
+    );
+    await user.click(screen.getByRole("button", { name: t("twoFactor.recovery.confirm.action") }));
+
+    expect(await screen.findByText(tCommon("error.ua.UA-AUTH-002"))).toBeInTheDocument();
+    expect(
+      screen.getByLabelText(t("twoFactor.recovery.confirm.passwordLabel")),
+    ).toBeInTheDocument();
   });
 });

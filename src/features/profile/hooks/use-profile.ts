@@ -7,6 +7,7 @@ import {
   activateTwoFactor,
   enrollTwoFactor,
   fetchProfile,
+  regenerateRecoveryCodes,
   requestEmailChange,
   requestEmailChangeCode,
   updateProfile,
@@ -41,12 +42,33 @@ export function useEnrollTwoFactor() {
 
 /**
  * @returns The TOTP activation mutation: confirms the pending enrollment with the 6-digit
- * code from the authenticator app. The session user carries no two-factor flag yet, so
- * success only drives the card's activated state.
+ * code from the authenticator app and invalidates the `/auth/me` query so the recovery
+ * codes counter refetches with the fresh set the activation mints.
  */
 export function useActivateTwoFactor() {
+  const queryClient = useQueryClient();
+
   return useMutation({
     mutationFn: (code: string) => activateTwoFactor(code),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: permissionsQueryKey });
+    },
+  });
+}
+
+/**
+ * @returns The recovery-code regeneration mutation: replaces the whole set server-side
+ * (every previous code stops being valid) and invalidates the `/auth/me` query so the
+ * remaining counter refetches.
+ */
+export function useRegenerateRecoveryCodes() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (currentPassword: string) => regenerateRecoveryCodes(currentPassword),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: permissionsQueryKey });
+    },
   });
 }
 
