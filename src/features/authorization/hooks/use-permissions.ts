@@ -10,6 +10,7 @@ export const permissionsQueryKey = ["auth", "me"] as const;
 export interface PermissionsResult {
   role: string | null;
   permissions: string[];
+  recoveryCodesRemaining: number | null;
   isLoading: boolean;
   isError: boolean;
   refetch: () => void;
@@ -40,6 +41,7 @@ export function usePermissions(): PermissionsResult {
   return {
     role: authenticated ? (data?.role ?? null) : null,
     permissions: authenticated ? (data?.permissions ?? []) : [],
+    recoveryCodesRemaining: authenticated ? (data?.recoveryCodesRemaining ?? null) : null,
     isLoading: authenticated && isLoading,
     isError: authenticated && isError,
     refetch: () => {

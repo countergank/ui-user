@@ -358,18 +358,21 @@ export const pt: {
     },
     challenge: {
       title: "Verificação de segundo fator",
-      subtitle: "Informe o código de 6 dígitos do seu app autenticador.",
+      subtitle:
+        "Informe o código de 6 dígitos do seu app autenticador ou um código de recuperação.",
       fields: {
         code: "Código de verificação",
       },
-      codeHint: "O código é renovado a cada 30 segundos. O desafio expira em 5 minutos.",
+      codeHint:
+        "O código é renovado a cada 30 segundos. O desafio expira em 5 minutos. Você também pode usar um código de recuperação de 10 caracteres.",
       submit: "Verificar e entrar",
       backToLogin: "Voltar ao início de sessão",
       backConfirm: "Voltar? O código que você digitou será perdido.",
       expiredNotice: "Sua sessão de verificação expirou. Entre novamente com sua senha.",
       errors: {
         codeRequired: "Informe o código de verificação.",
-        codeInvalid: "Informe o código de 6 dígitos do seu app autenticador.",
+        codeInvalid:
+          "Informe o código de 6 dígitos do seu app ou um código de recuperação de 10 caracteres.",
       },
     },
     forgot: {
@@ -984,6 +987,31 @@ export const pt: {
       activated: "Segundo fator ativado.",
       activatedDescription: "De agora em diante, entrar pedirá o código do seu app.",
       reenrollHint: "Inicie o registro novamente para obter um código novo.",
+      recovery: {
+        title: "Códigos de recuperação",
+        warning: "Guarde estes códigos agora: eles não serão exibidos novamente.",
+        description:
+          "Se você perder seu dispositivo autenticador, cada código permite entrar exatamente uma vez.",
+        copyCode: "Copiar código",
+        copyAll: "Copiar todos",
+        copied: "Copiado",
+        copyFailed: "Não foi possível copiar",
+        savedLabel: "Guardei meus códigos em um lugar seguro",
+        continue: "Continuar",
+        remaining_one: "Você tem {{count}} código de recuperação restante.",
+        remaining_other: "Você tem {{count}} códigos de recuperação restantes.",
+        regenerate: "Regenerar códigos",
+        regenerating: "Regenerando…",
+        confirm: {
+          title: "Regenerar códigos de recuperação",
+          description:
+            "Seus códigos atuais deixam de funcionar imediatamente e você receberá um conjunto novo exibido uma única vez.",
+          passwordLabel: "Senha atual",
+          passwordRequired: "Informe sua senha atual.",
+          action: "Regenerar",
+          cancel: "Cancelar",
+        },
+      },
       errors: {
         codeInvalid: "Digite o código de 6 dígitos do seu app.",
       },

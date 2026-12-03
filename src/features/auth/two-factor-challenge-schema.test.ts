@@ -18,6 +18,19 @@ describe("two-factor challenge schema", () => {
     expect(schema.safeParse({ code: "482913" }).success).toBe(true);
   });
 
+  it("accepts a 10-character recovery code case-insensitively", () => {
+    expect(schema.safeParse({ code: "A2C4D6E8F9" }).success).toBe(true);
+    expect(schema.safeParse({ code: "a2c4d6e8f9" }).success).toBe(true);
+  });
+
+  it("rejects recovery codes outside the Crockford base32 alphabet or length", () => {
+    for (const code of ["A2C4D6E8FI", "A2C4D6E8FL", "A2C4D6E8FO", "A2C4D6E8FU"]) {
+      expect(errorsFor({ code }).code).toEqual([t("challenge.errors.codeInvalid")]);
+    }
+    expect(errorsFor({ code: "A2C4D6E8F" }).code).toEqual([t("challenge.errors.codeInvalid")]);
+    expect(errorsFor({ code: "A2C4D6E8F90" }).code).toEqual([t("challenge.errors.codeInvalid")]);
+  });
+
   it("requires a code with the localized message", () => {
     expect(errorsFor({ code: "   " }).code).toEqual([
       t("challenge.errors.codeRequired"),

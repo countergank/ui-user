@@ -24,6 +24,11 @@ const twoFactorEnrollmentSchema = z.object({
 
 const twoFactorActivationSchema = z.object({
   twoFactorEnabled: z.boolean(),
+  recoveryCodes: z.array(z.string().min(1)).min(1),
+});
+
+const recoveryCodesSchema = z.object({
+  recoveryCodes: z.array(z.string().min(1)).min(1),
 });
 
 /**
@@ -104,7 +109,8 @@ export async function enrollTwoFactor(): Promise<TwoFactorEnrollmentDTO> {
 /**
  * @param code - the 6-digit code the user's authenticator app currently shows; anything else
  * is rejected as `UA-AUTH-013` before any network traffic, mirroring the server contract.
- * @returns The activation echo from the API: `twoFactorEnabled` turned on.
+ * @returns The activation echo from the API: `twoFactorEnabled` turned on plus the
+ * single-use `recoveryCodes` the backend generated, shown once and never served again.
  */
 export async function activateTwoFactor(code: string): Promise<TwoFactorActivationDTO> {
   if (!TWO_FACTOR_CODE_PATTERN.test(code)) {
@@ -120,6 +126,21 @@ export async function activateTwoFactor(code: string): Promise<TwoFactorActivati
   });
 
   return twoFactorActivationSchema.parse(raw);
+}
+
+/**
+ * @param currentPassword - the password the user signed in with; the backend requires it
+ * so a stolen bearer token cannot mint a durable break-glass credential.
+ * @returns A fresh single-use recovery-code set. The plaintext codes travel in this
+ * response exactly once and every previous code stops being valid.
+ */
+export async function regenerateRecoveryCodes(currentPassword: string): Promise<string[]> {
+  const raw = await httpClient.request<unknown>("/auth/2fa/recovery-codes/regenerate", {
+    method: "POST",
+    body: { currentPassword },
+  });
+
+  return recoveryCodesSchema.parse(raw).recoveryCodes;
 }
 
 export const PROFILE_PHOTO_URL = "/users/profile/photo";

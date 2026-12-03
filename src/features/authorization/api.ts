@@ -11,6 +11,7 @@ export const meResponseSchema = z.object({
   role: z.string().min(1),
   permissions: z.array(z.string()),
   avatarUrl: z.string().nullish(),
+  recoveryCodesRemaining: z.number().int().min(0),
 });
 
 export type MeResponse = z.infer<typeof meResponseSchema>;
