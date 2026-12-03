@@ -47,6 +47,7 @@ export function RegenerateRecoveryCodesDialog({
     if (!next) {
       setPassword("");
       setMissingPassword(false);
+      regenerate.reset();
     }
     onOpenChange(next);
   };

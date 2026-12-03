@@ -441,9 +441,17 @@ describe("TwoFactorCard recovery codes", () => {
         }),
       );
       expect(writeText).toHaveBeenCalledWith(RECOVERY_CODES[0]);
+      expect(
+        await screen.findByRole("button", {
+          name: `${t("twoFactor.recovery.copied")} ${RECOVERY_CODES[0]}`,
+        }),
+      ).toBeInTheDocument();
 
       await user.click(screen.getByRole("button", { name: t("twoFactor.recovery.copyAll") }));
       expect(writeText).toHaveBeenCalledWith(RECOVERY_CODES.join("\n"));
+      expect(
+        await screen.findAllByRole("button", { name: t("twoFactor.recovery.copied") }),
+      ).not.toHaveLength(0);
     } finally {
       Object.defineProperty(navigator, "clipboard", {
         value: originalClipboard,
@@ -545,5 +553,38 @@ describe("TwoFactorCard recovery codes", () => {
     expect(
       screen.getByLabelText(t("twoFactor.recovery.confirm.passwordLabel")),
     ).toBeInTheDocument();
+  });
+
+  it("clears the stale regenerate error when the dialog reopens", async () => {
+    server.use(
+      http.get(ME_URL, () => HttpResponse.json({ ...ME_RESPONSE, recoveryCodesRemaining: 3 })),
+      http.post(REGENERATE_URL, () =>
+        HttpResponse.json(
+          { statusCode: 401, code: "UA-AUTH-002", message: "invalid credentials" },
+          { status: 401 },
+        ),
+      ),
+    );
+    renderCard();
+    const user = userEvent.setup();
+
+    await screen.findByText(t("twoFactor.recovery.remaining", { count: 3 }));
+    await user.click(screen.getByRole("button", { name: t("twoFactor.recovery.regenerate") }));
+
+    await user.type(
+      await screen.findByLabelText(t("twoFactor.recovery.confirm.passwordLabel")),
+      "WrongPassword1",
+    );
+    await user.click(screen.getByRole("button", { name: t("twoFactor.recovery.confirm.action") }));
+
+    expect(await screen.findByText(tCommon("error.ua.UA-AUTH-002"))).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: t("twoFactor.recovery.confirm.cancel") }));
+    await user.click(screen.getByRole("button", { name: t("twoFactor.recovery.regenerate") }));
+
+    expect(await screen.findByLabelText(t("twoFactor.recovery.confirm.passwordLabel"))).toHaveValue(
+      "",
+    );
+    expect(screen.queryByText(tCommon("error.ua.UA-AUTH-002"))).toBeNull();
   });
 });

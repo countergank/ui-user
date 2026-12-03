@@ -12,15 +12,16 @@ function useCopyRevert(): [CopyState, (write: Promise<void>) => void] {
   const revertTimer = useRef<number | null>(null);
   const mounted = useRef(true);
 
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    mounted.current = true;
+
+    return () => {
       mounted.current = false;
       if (revertTimer.current !== null) {
         window.clearTimeout(revertTimer.current);
       }
-    },
-    [],
-  );
+    };
+  }, []);
 
   const copy = (write: Promise<void>) => {
     write
@@ -53,6 +54,13 @@ function RecoveryCodeRow({ code }: { code: string }) {
   const { t } = useTranslation("profile");
   const [copyState, copy] = useCopyRevert();
 
+  const actionLabel =
+    copyState === "copied"
+      ? t("twoFactor.recovery.copied")
+      : copyState === "failed"
+        ? t("twoFactor.recovery.copyFailed")
+        : t("twoFactor.recovery.copyCode");
+
   return (
     <li className="flex items-center gap-2 rounded-md bg-muted px-3 py-2">
       <code className="min-w-0 flex-1 font-mono text-sm">{code}</code>
@@ -60,16 +68,12 @@ function RecoveryCodeRow({ code }: { code: string }) {
         type="button"
         variant="ghost"
         className="h-8 shrink-0 px-2 text-xs"
-        aria-label={`${t("twoFactor.recovery.copyCode")} ${code}`}
+        aria-label={`${actionLabel} ${code}`}
         onClick={() => {
           copy(navigator.clipboard.writeText(code));
         }}
       >
-        {copyState === "copied"
-          ? t("twoFactor.recovery.copied")
-          : copyState === "failed"
-            ? t("twoFactor.recovery.copyFailed")
-            : t("twoFactor.recovery.copyCode")}
+        {actionLabel}
       </Button>
     </li>
   );

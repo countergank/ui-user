@@ -9,6 +9,7 @@ import {
   activateTwoFactor,
   changePassword,
   enrollTwoFactor,
+  regenerateRecoveryCodes,
   requestEmailChange,
   requestEmailChangeCode,
   uploadProfilePhoto,
@@ -144,10 +145,46 @@ describe("activateTwoFactor", () => {
     expect(error).toBeInstanceOf(ZodError);
   });
 
+  it("rejects an empty recovery codes set as a contract drift", async () => {
+    requestSpy.mockResolvedValue({ twoFactorEnabled: true, recoveryCodes: [] });
+
+    const error = await activateTwoFactor("123456").catch((thrown: unknown) => thrown);
+
+    expect(error).toBeInstanceOf(ZodError);
+  });
+
   it("rejects a response that drifts from the activation contract", async () => {
     requestSpy.mockResolvedValue({});
 
     const error = await activateTwoFactor("123456").catch((thrown: unknown) => thrown);
+
+    expect(error).toBeInstanceOf(ZodError);
+  });
+});
+
+describe("regenerateRecoveryCodes", () => {
+  it("posts the current password and returns the fresh code set", async () => {
+    requestSpy.mockResolvedValue({
+      recoveryCodes: ["A2C4D6E8F9", "G7HJ9KM2NP"],
+    });
+
+    const result = await regenerateRecoveryCodes("S3cret@2026");
+
+    expect(result).toEqual(["A2C4D6E8F9", "G7HJ9KM2NP"]);
+    expect(requestSpy).toHaveBeenCalledTimes(1);
+    const [path, options] = requestSpy.mock.calls[0] as [
+      string,
+      { method?: string; body?: unknown },
+    ];
+    expect(path).toBe("/auth/2fa/recovery-codes/regenerate");
+    expect(options.method).toBe("POST");
+    expect(options.body).toEqual({ currentPassword: "S3cret@2026" });
+  });
+
+  it("rejects an empty set as a contract drift", async () => {
+    requestSpy.mockResolvedValue({ recoveryCodes: [] });
+
+    const error = await regenerateRecoveryCodes("S3cret@2026").catch((thrown: unknown) => thrown);
 
     expect(error).toBeInstanceOf(ZodError);
   });

@@ -24,11 +24,11 @@ const twoFactorEnrollmentSchema = z.object({
 
 const twoFactorActivationSchema = z.object({
   twoFactorEnabled: z.boolean(),
-  recoveryCodes: z.array(z.string().min(1)),
+  recoveryCodes: z.array(z.string().min(1)).min(1),
 });
 
 const recoveryCodesSchema = z.object({
-  recoveryCodes: z.array(z.string().min(1)),
+  recoveryCodes: z.array(z.string().min(1)).min(1),
 });
 
 /**
