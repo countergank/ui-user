@@ -344,6 +344,8 @@ export const en = {
       },
       codeHint: "The code refreshes every 30 seconds. The challenge expires after 5 minutes.",
       submit: "Verify and sign in",
+      backToLogin: "Back to sign in",
+      backConfirm: "Go back? The code you typed will be lost.",
       expiredNotice:
         "Your verification code session expired. Please sign in with your password again.",
       errors: {

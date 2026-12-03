@@ -13,6 +13,7 @@ export function useVerifyTwoFactorChallenge() {
   return useMutation({
     mutationFn: ({ challengeToken, code }: VerifyTwoFactorChallengeInput) =>
       verifyTwoFactorChallenge(challengeToken, code),
+    retry: false,
     onSuccess: (auth) => {
       sessionStore.getState().startSession(auth);
     },

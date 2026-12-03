@@ -36,7 +36,7 @@ export function isTwoFactorChallenge(response: LoginResponse): response is TwoFa
  * anything else is rejected as `UA-AUTH-013` before any network traffic.
  * @returns The full `AuthResponse` that completes the session, identical to a direct login.
  */
-export function verifyTwoFactorChallenge(
+export async function verifyTwoFactorChallenge(
   challengeToken: string,
   code: string,
 ): Promise<AuthResponse> {

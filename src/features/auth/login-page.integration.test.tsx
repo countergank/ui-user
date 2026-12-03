@@ -3,8 +3,8 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
-import { MemoryRouter } from "react-router-dom";
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
 
 import { i18n } from "@/lib/i18n";
@@ -226,4 +226,108 @@ describe("login page — two-factor challenge", () => {
     expect(screen.queryByLabelText(tAuth("challenge.fields.code"))).not.toBeInTheDocument();
     expect(sessionStore.getState().status).toBe("anonymous");
   });
+
+  it("returns to the login screen from the challenge without starting a session", async () => {
+    server.use(http.post(LOGIN_URL, () => pendingChallenge()));
+
+    renderPage();
+    await submitCredentials();
+
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: tAuth("challenge.backToLogin") }));
+
+    expect(screen.getByLabelText(tAuth("login.fields.email"))).toBeInTheDocument();
+    expect(screen.queryByLabelText(tAuth("challenge.fields.code"))).not.toBeInTheDocument();
+    expect(sessionStore.getState().status).toBe("anonymous");
+  });
+
+  it("stays on the challenge when the user cancels leaving a partial code", async () => {
+    server.use(http.post(LOGIN_URL, () => pendingChallenge()));
+
+    renderPage();
+    await submitCredentials();
+
+    const user = userEvent.setup();
+    const code = await screen.findByLabelText(tAuth("challenge.fields.code"));
+    await user.type(code, "123");
+    const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(false);
+    await user.click(screen.getByRole("button", { name: tAuth("challenge.backToLogin") }));
+
+    expect(confirmSpy).toHaveBeenCalledWith(tAuth("challenge.backConfirm"));
+    expect(screen.getByLabelText(tAuth("challenge.fields.code"))).toHaveValue("123");
+    expect(screen.queryByLabelText(tAuth("login.fields.email"))).not.toBeInTheDocument();
+    expect(sessionStore.getState().status).toBe("anonymous");
+    confirmSpy.mockRestore();
+  });
+
+  it("discards the partial code and returns to the login when the user confirms", async () => {
+    server.use(http.post(LOGIN_URL, () => pendingChallenge()));
+
+    renderPage();
+    await submitCredentials();
+
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText(tAuth("challenge.fields.code")), "123");
+    const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(true);
+    await user.click(screen.getByRole("button", { name: tAuth("challenge.backToLogin") }));
+
+    expect(confirmSpy).toHaveBeenCalledWith(tAuth("challenge.backConfirm"));
+    expect(screen.getByLabelText(tAuth("login.fields.email"))).toBeInTheDocument();
+    expect(screen.queryByLabelText(tAuth("challenge.fields.code"))).not.toBeInTheDocument();
+    expect(sessionStore.getState().status).toBe("anonymous");
+    confirmSpy.mockRestore();
+  });
+
+  it("keeps the requested destination through the challenge step", async () => {
+    server.use(
+      http.post(LOGIN_URL, () => pendingChallenge()),
+      http.post(CHALLENGE_URL, () => HttpResponse.json(AUTH)),
+    );
+
+    renderRoutedPage("/login?redirect=/app/users");
+    await submitCredentials();
+    await submitChallengeCode("482913");
+
+    expect(await screen.findByTestId("location")).toHaveTextContent(/^\/app\/users$/);
+    expect(sessionStore.getState().status).toBe("authenticated");
+  });
+
+  it("shows the generic server failure and keeps the input enabled for a retry", async () => {
+    server.use(
+      http.post(LOGIN_URL, () => pendingChallenge()),
+      http.post(CHALLENGE_URL, () => apiFailure(500, "HTTP_ERROR")),
+    );
+
+    renderPage();
+    await submitCredentials();
+    await submitChallengeCode("482913");
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(tCommon("error.family.server"));
+    expect(alert).not.toHaveTextContent("HTTP_ERROR");
+    expect(screen.getByLabelText(tAuth("challenge.fields.code"))).toBeEnabled();
+    expect(screen.getByRole("button", { name: tAuth("challenge.submit") })).toBeEnabled();
+    expect(sessionStore.getState().status).toBe("anonymous");
+  });
 });
+
+function LocationProbe() {
+  const location = useLocation();
+
+  return <p data-testid="location">{`${location.pathname}${location.search}`}</p>;
+}
+
+function renderRoutedPage(entry: string) {
+  const client = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
+
+  return render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={[entry]}>
+        <Routes>
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="*" element={<LocationProbe />} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+}

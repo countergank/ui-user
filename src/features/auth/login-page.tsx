@@ -73,6 +73,9 @@ export function LoginPage() {
                     setChallenge(null);
                     setChallengeExpired(true);
                   }}
+                  onBackToLogin={() => {
+                    setChallenge(null);
+                  }}
                 />
               </div>
             </>

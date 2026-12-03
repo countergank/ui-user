@@ -364,6 +364,8 @@ export const es: {
       },
       codeHint: "El código se renueva cada 30 segundos. El challenge expira a los 5 minutos.",
       submit: "Verificar e iniciar sesión",
+      backToLogin: "Volver al inicio de sesión",
+      backConfirm: "¿Volver? El código que escribiste se va a perder.",
       expiredNotice: "Tu sesión de verificación expiró. Iniciá sesión de nuevo con tu contraseña.",
       errors: {
         codeRequired: "Ingresá el código de verificación.",

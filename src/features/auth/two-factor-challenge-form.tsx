@@ -29,12 +29,14 @@ export interface TwoFactorChallengeFormProps {
   challengeToken: string;
   destination: string;
   onChallengeExpired: () => void;
+  onBackToLogin: () => void;
 }
 
 export function TwoFactorChallengeForm({
   challengeToken,
   destination,
   onChallengeExpired,
+  onBackToLogin,
 }: TwoFactorChallengeFormProps) {
   const { t } = useTranslation("auth");
   const { t: tCommon } = useTranslation();
@@ -123,6 +125,22 @@ export function TwoFactorChallengeForm({
             <Loader2 className="animate-spin" aria-hidden="true" />
           ) : null}
           {t("challenge.submit")}
+        </Button>
+
+        <Button
+          type="button"
+          variant="outline"
+          className="w-full"
+          disabled={verifyMutation.isPending}
+          onClick={() => {
+            if (form.getValues("code") !== "" && !window.confirm(t("challenge.backConfirm"))) {
+              return;
+            }
+
+            onBackToLogin();
+          }}
+        >
+          {t("challenge.backToLogin")}
         </Button>
 
         {errorMessage !== null ? (
