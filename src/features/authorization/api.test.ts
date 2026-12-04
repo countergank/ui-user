@@ -34,6 +34,16 @@ describe("fetchMe", () => {
     expect(requestSpy.mock.calls[0][0]).toBe("/auth/me");
   });
 
+  it("accepts an explicit null second-factor state as unknown instead of dropping the whole session profile", async () => {
+    requestSpy.mockResolvedValue({ ...ME_RESPONSE, twoFactorEnabled: null });
+
+    const result = await fetchMe();
+
+    expect(result.twoFactorEnabled).toBeNull();
+    expect(result.role).toBe("admin");
+    expect(result.recoveryCodesRemaining).toBe(8);
+  });
+
   it("rejects a response missing the recovery codes count as a contract drift", async () => {
     const { recoveryCodesRemaining: _omitted, ...drifted } = ME_RESPONSE;
     requestSpy.mockResolvedValue(drifted);

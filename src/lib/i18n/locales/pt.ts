@@ -990,6 +990,7 @@ export const pt: {
       activatedDescription: "De agora em diante, entrar pedirá o código do seu app.",
       reenrollHint: "Inicie o registro novamente para obter um código novo.",
       enrollOffer: "Adicione um segundo fator para pedir o código do seu app a cada login.",
+      stateUnavailable: "Não foi possível verificar o estado do segundo fator.",
       recovery: {
         title: "Códigos de recuperação",
         warning: "Guarde estes códigos agora: eles não serão exibidos novamente.",

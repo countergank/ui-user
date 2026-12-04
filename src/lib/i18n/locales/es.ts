@@ -992,6 +992,7 @@ export const es: {
       reenrollHint: "Iniciá el enrolamiento de nuevo para obtener un código nuevo.",
       enrollOffer:
         "Sumá un segundo factor para pedir el código de tu app cada vez que inicies sesión.",
+      stateUnavailable: "No pudimos verificar el estado del segundo factor.",
       recovery: {
         title: "Códigos de recuperación",
         warning: "Guardá estos códigos ahora: no se volverán a mostrar.",

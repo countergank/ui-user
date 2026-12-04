@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import type { MeResponse } from "@/features/authorization/api";
 import { permissionsQueryKey } from "@/features/authorization/hooks/use-permissions";
 import { sessionStore } from "@/lib/session/session-store";
 
@@ -42,8 +43,9 @@ export function useEnrollTwoFactor() {
 
 /**
  * @returns The TOTP activation mutation: confirms the pending enrollment with the 6-digit
- * code from the authenticator app and invalidates the `/auth/me` query so the recovery
- * codes counter refetches with the fresh set the activation mints.
+ * code from the authenticator app, seeds the `/auth/me` cache with the second factor now
+ * active so a remount cannot fall back to the enrollment offer, and invalidates the query
+ * so the recovery codes counter refetches with the fresh set the activation mints.
  */
 export function useActivateTwoFactor() {
   const queryClient = useQueryClient();
@@ -51,6 +53,9 @@ export function useActivateTwoFactor() {
   return useMutation({
     mutationFn: (code: string) => activateTwoFactor(code),
     onSuccess: () => {
+      queryClient.setQueryData<MeResponse>(permissionsQueryKey, (current) =>
+        current === undefined ? current : { ...current, twoFactorEnabled: true },
+      );
       void queryClient.invalidateQueries({ queryKey: permissionsQueryKey });
     },
   });

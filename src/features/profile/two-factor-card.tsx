@@ -70,7 +70,13 @@ export type TwoFactorCodeInput = z.input<ReturnType<typeof twoFactorSchema>>;
 export function TwoFactorCard() {
   const { t } = useTranslation("profile");
   const { t: tCommon } = useTranslation();
-  const { recoveryCodesRemaining, twoFactorEnabled, isLoading: stateLoading } = usePermissions();
+  const {
+    recoveryCodesRemaining,
+    twoFactorEnabled,
+    isLoading: stateLoading,
+    isError: stateError,
+    refetch: refetchState,
+  } = usePermissions();
   const enrollMutation = useEnrollTwoFactor();
   const activateMutation = useActivateTwoFactor();
   const [enrollment, setEnrollment] = useState<TwoFactorEnrollmentDTO | null>(null);
@@ -244,6 +250,22 @@ export function TwoFactorCard() {
                       ? t("twoFactor.actions.enrolling")
                       : t("twoFactor.actions.checkingState")}
                   </output>
+                ) : stateError ? (
+                  <>
+                    <output className="text-sm font-medium text-destructive">
+                      {t("twoFactor.stateUnavailable")}
+                    </output>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="h-10 w-full max-w-md self-center px-4"
+                      onClick={() => {
+                        refetchState();
+                      }}
+                    >
+                      {t("twoFactor.actions.retry")}
+                    </Button>
+                  </>
                 ) : (
                   <>
                     <p className="text-sm text-muted-foreground">{t("twoFactor.enrollOffer")}</p>

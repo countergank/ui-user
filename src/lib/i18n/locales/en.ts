@@ -967,6 +967,7 @@ export const en = {
       activatedDescription: "From now on, sign-in asks for the code from your app.",
       reenrollHint: "Start the enrollment again to get a new code.",
       enrollOffer: "Add a second factor so signing in asks for the code from your app.",
+      stateUnavailable: "We could not check the second factor state.",
       recovery: {
         title: "Recovery codes",
         warning: "Save these codes now: they will never be shown again.",
