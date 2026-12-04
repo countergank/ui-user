@@ -961,6 +961,8 @@ export const es: {
     twoFactor: {
       title: "Autenticación de dos factores",
       actions: {
+        enroll: "Configurar segundo factor",
+        checkingState: "Consultando el estado…",
         enrolling: "Configurando…",
         retry: "Reintentar",
         continue: "Continuar",
@@ -988,6 +990,8 @@ export const es: {
       activated: "Segundo factor activado.",
       activatedDescription: "Desde ahora, iniciar sesión pide el código de tu app.",
       reenrollHint: "Iniciá el enrolamiento de nuevo para obtener un código nuevo.",
+      enrollOffer:
+        "Sumá un segundo factor para pedir el código de tu app cada vez que inicies sesión.",
       recovery: {
         title: "Códigos de recuperación",
         warning: "Guardá estos códigos ahora: no se volverán a mostrar.",

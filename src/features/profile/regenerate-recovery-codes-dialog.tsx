@@ -112,7 +112,7 @@ export function RegenerateRecoveryCodesDialog({
               {errorMessage}
             </p>
           )}
-          <DialogFooter>
+          <DialogFooter className="mt-4">
             <Button
               type="button"
               variant="outline"

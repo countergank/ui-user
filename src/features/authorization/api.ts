@@ -12,6 +12,7 @@ export const meResponseSchema = z.object({
   permissions: z.array(z.string()),
   avatarUrl: z.string().nullish(),
   recoveryCodesRemaining: z.number().int().min(0),
+  twoFactorEnabled: z.boolean().optional(),
 });
 
 export type MeResponse = z.infer<typeof meResponseSchema>;

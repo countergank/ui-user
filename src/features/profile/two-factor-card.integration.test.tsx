@@ -115,7 +115,12 @@ function renderCard() {
   return { container };
 }
 
-async function enroll() {
+async function clickEnrollOffer(user = userEvent.setup()) {
+  await user.click(await screen.findByRole("button", { name: t("twoFactor.actions.enroll") }));
+}
+
+async function enroll(user = userEvent.setup()) {
+  await clickEnrollOffer(user);
   expect(await screen.findByText(ENROLLMENT.secret)).toBeInTheDocument();
 }
 
@@ -134,8 +139,15 @@ async function submitCode(user: ReturnType<typeof userEvent.setup>, code: string
 }
 
 describe("TwoFactorCard", () => {
-  it("auto-enrolls on mount and renders the QR, the secret and the one-time warning", async () => {
+  it("does not enroll on mount and starts only from the explicit enrollment action", async () => {
     const { container } = renderCard();
+
+    expect(
+      await screen.findByRole("button", { name: t("twoFactor.actions.enroll") }),
+    ).toBeInTheDocument();
+    expect(enrollCount).toBe(0);
+    expect(screen.queryByText(ENROLLMENT.secret)).toBeNull();
+    expect(screen.queryByTestId("two-factor-qr")).toBeNull();
 
     await enroll();
 
@@ -187,7 +199,7 @@ describe("TwoFactorCard", () => {
     try {
       renderCard();
 
-      await enroll();
+      await enroll(user);
       await user.click(screen.getByRole("button", { name: t("twoFactor.copy") }));
 
       expect(writeText).toHaveBeenCalledWith(ENROLLMENT.secret);
@@ -316,6 +328,8 @@ describe("TwoFactorCard", () => {
     renderCard();
     const user = userEvent.setup();
 
+    await clickEnrollOffer(user);
+
     expect(await screen.findByTestId("two-factor-enroll-error")).toHaveTextContent(
       tCommon("error.family.server"),
     );
@@ -331,6 +345,37 @@ describe("TwoFactorCard", () => {
     await user.click(screen.getByRole("button", { name: t("twoFactor.actions.retry") }));
 
     expect(await screen.findByText(ENROLLMENT.secret)).toBeInTheDocument();
+  });
+
+  it("never offers the enrollment when the second factor is already active", async () => {
+    server.use(
+      http.get(ME_URL, () =>
+        HttpResponse.json({ ...ME_RESPONSE, twoFactorEnabled: true, recoveryCodesRemaining: 10 }),
+      ),
+    );
+    renderCard();
+
+    expect(await screen.findByText(t("twoFactor.activated"))).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: t("twoFactor.actions.enroll") })).toBeNull();
+    expect(screen.queryByTestId("two-factor-qr")).toBeNull();
+    expect(enrollCount).toBe(0);
+  });
+
+  it("keeps the enrollment action when the second-factor state cannot be loaded", async () => {
+    server.use(
+      http.get(ME_URL, () =>
+        HttpResponse.json({ statusCode: 500, message: "boom" }, { status: 500 }),
+      ),
+    );
+    renderCard();
+
+    expect(
+      await screen.findByRole("button", { name: t("twoFactor.actions.enroll") }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(t("twoFactor.activated"))).toBeNull();
+    expect(enrollCount).toBe(0);
+
+    await enroll();
   });
 
   it("has no axe violations in both enrollment steps", async () => {
@@ -360,6 +405,8 @@ describe("TwoFactorCard recovery codes", () => {
     );
     renderCard();
 
+    await clickEnrollOffer();
+
     expect(await screen.findByText(t("twoFactor.activated"))).toBeInTheDocument();
     expect(screen.queryByTestId("two-factor-enroll-error")).toBeNull();
     expect(screen.queryByRole("button", { name: t("twoFactor.actions.retry") })).toBeNull();
@@ -382,6 +429,8 @@ describe("TwoFactorCard recovery codes", () => {
       ),
     );
     renderCard();
+
+    await clickEnrollOffer();
 
     expect(await screen.findByText(t("twoFactor.activated"))).toBeInTheDocument();
     expect(screen.getByText(t("twoFactor.recovery.remaining", { count: 0 }))).toBeInTheDocument();
@@ -431,7 +480,7 @@ describe("TwoFactorCard recovery codes", () => {
     try {
       renderCard();
 
-      await enroll();
+      await enroll(user);
       await submitCode(user, "123456");
       await screen.findByTestId("recovery-codes-view");
 
