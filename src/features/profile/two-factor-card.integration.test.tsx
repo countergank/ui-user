@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { http, HttpResponse } from "msw";
+import { http, HttpResponse, delay } from "msw";
 import { setupServer } from "msw/node";
 import { I18nextProvider } from "react-i18next";
 import { toast } from "sonner";
@@ -98,12 +98,8 @@ afterAll(() => {
   server.close();
 });
 
-function renderCard() {
-  const client = new QueryClient({
-    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
-  });
-
-  const { container } = render(
+function renderWithClient(client: QueryClient) {
+  return render(
     <QueryClientProvider client={client}>
       <I18nextProvider i18n={i18n}>
         <TwoFactorCard />
@@ -111,11 +107,24 @@ function renderCard() {
       </I18nextProvider>
     </QueryClientProvider>,
   );
-
-  return { container };
 }
 
-async function enroll() {
+function renderCard() {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
+
+  const rendered = renderWithClient(client);
+
+  return { container: rendered.container, unmount: rendered.unmount, client };
+}
+
+async function clickEnrollOffer(user = userEvent.setup()) {
+  await user.click(await screen.findByRole("button", { name: t("twoFactor.actions.enroll") }));
+}
+
+async function enroll(user = userEvent.setup()) {
+  await clickEnrollOffer(user);
   expect(await screen.findByText(ENROLLMENT.secret)).toBeInTheDocument();
 }
 
@@ -134,8 +143,15 @@ async function submitCode(user: ReturnType<typeof userEvent.setup>, code: string
 }
 
 describe("TwoFactorCard", () => {
-  it("auto-enrolls on mount and renders the QR, the secret and the one-time warning", async () => {
+  it("does not enroll on mount and starts only from the explicit enrollment action", async () => {
     const { container } = renderCard();
+
+    expect(
+      await screen.findByRole("button", { name: t("twoFactor.actions.enroll") }),
+    ).toBeInTheDocument();
+    expect(enrollCount).toBe(0);
+    expect(screen.queryByText(ENROLLMENT.secret)).toBeNull();
+    expect(screen.queryByTestId("two-factor-qr")).toBeNull();
 
     await enroll();
 
@@ -187,7 +203,7 @@ describe("TwoFactorCard", () => {
     try {
       renderCard();
 
-      await enroll();
+      await enroll(user);
       await user.click(screen.getByRole("button", { name: t("twoFactor.copy") }));
 
       expect(writeText).toHaveBeenCalledWith(ENROLLMENT.secret);
@@ -316,6 +332,8 @@ describe("TwoFactorCard", () => {
     renderCard();
     const user = userEvent.setup();
 
+    await clickEnrollOffer(user);
+
     expect(await screen.findByTestId("two-factor-enroll-error")).toHaveTextContent(
       tCommon("error.family.server"),
     );
@@ -331,6 +349,110 @@ describe("TwoFactorCard", () => {
     await user.click(screen.getByRole("button", { name: t("twoFactor.actions.retry") }));
 
     expect(await screen.findByText(ENROLLMENT.secret)).toBeInTheDocument();
+  });
+
+  it("never offers the enrollment when the second factor is already active", async () => {
+    server.use(
+      http.get(ME_URL, () =>
+        HttpResponse.json({ ...ME_RESPONSE, twoFactorEnabled: true, recoveryCodesRemaining: 10 }),
+      ),
+    );
+    renderCard();
+
+    expect(await screen.findByText(t("twoFactor.activated"))).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: t("twoFactor.actions.enroll") })).toBeNull();
+    expect(screen.queryByTestId("two-factor-qr")).toBeNull();
+    expect(enrollCount).toBe(0);
+  });
+
+  it("withholds the enrollment offer and offers a state retry when the state cannot be loaded", async () => {
+    server.use(
+      http.get(ME_URL, () =>
+        HttpResponse.json({ statusCode: 500, message: "boom" }, { status: 500 }),
+      ),
+    );
+    renderCard();
+    const user = userEvent.setup();
+
+    expect(await screen.findByText(t("twoFactor.stateUnavailable"))).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: t("twoFactor.actions.enroll") })).toBeNull();
+    expect(screen.queryByText(t("twoFactor.activated"))).toBeNull();
+    expect(enrollCount).toBe(0);
+
+    server.use(http.get(ME_URL, () => HttpResponse.json(ME_RESPONSE)));
+    await user.click(screen.getByRole("button", { name: t("twoFactor.actions.retry") }));
+
+    expect(
+      await screen.findByRole("button", { name: t("twoFactor.actions.enroll") }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(t("twoFactor.stateUnavailable"))).toBeNull();
+    expect(enrollCount).toBe(0);
+  });
+
+  it("shows the state loader and withholds the offer while the state is in flight", async () => {
+    server.use(
+      http.get(ME_URL, async () => {
+        await delay(80);
+
+        return HttpResponse.json(ME_RESPONSE);
+      }),
+    );
+    renderCard();
+
+    expect(await screen.findByText(t("twoFactor.actions.checkingState"))).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: t("twoFactor.actions.enroll") })).toBeNull();
+    expect(enrollCount).toBe(0);
+
+    expect(
+      await screen.findByRole("button", { name: t("twoFactor.actions.enroll") }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(t("twoFactor.actions.checkingState"))).toBeNull();
+  });
+
+  it("shows the setup loader and withholds the offer while the enrollment is in flight", async () => {
+    server.use(
+      http.post(ENROLL_URL, async () => {
+        enrollCount += 1;
+        await delay(80);
+
+        return HttpResponse.json(ENROLLMENT);
+      }),
+    );
+    renderCard();
+    const user = userEvent.setup();
+
+    await clickEnrollOffer(user);
+
+    expect(await screen.findByText(t("twoFactor.actions.enrolling"))).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: t("twoFactor.actions.enroll") })).toBeNull();
+
+    expect(await screen.findByText(ENROLLMENT.secret)).toBeInTheDocument();
+  });
+
+  it("keeps the activated state across a remount instead of offering the enrollment again", async () => {
+    const user = userEvent.setup();
+    const first = renderCard();
+
+    await enroll(user);
+
+    server.use(
+      http.get(ME_URL, () =>
+        HttpResponse.json({ statusCode: 500, message: "boom" }, { status: 500 }),
+      ),
+    );
+
+    await submitCode(user, "123456");
+    await screen.findByTestId("recovery-codes-view");
+    await user.click(screen.getByLabelText(t("twoFactor.recovery.savedLabel")));
+    await user.click(screen.getByRole("button", { name: t("twoFactor.recovery.continue") }));
+    expect(await screen.findByText(t("twoFactor.activated"))).toBeInTheDocument();
+
+    first.unmount();
+    renderWithClient(first.client);
+
+    expect(await screen.findByText(t("twoFactor.activated"))).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: t("twoFactor.actions.enroll") })).toBeNull();
+    expect(enrollCount).toBe(1);
   });
 
   it("has no axe violations in both enrollment steps", async () => {
@@ -360,6 +482,8 @@ describe("TwoFactorCard recovery codes", () => {
     );
     renderCard();
 
+    await clickEnrollOffer();
+
     expect(await screen.findByText(t("twoFactor.activated"))).toBeInTheDocument();
     expect(screen.queryByTestId("two-factor-enroll-error")).toBeNull();
     expect(screen.queryByRole("button", { name: t("twoFactor.actions.retry") })).toBeNull();
@@ -382,6 +506,8 @@ describe("TwoFactorCard recovery codes", () => {
       ),
     );
     renderCard();
+
+    await clickEnrollOffer();
 
     expect(await screen.findByText(t("twoFactor.activated"))).toBeInTheDocument();
     expect(screen.getByText(t("twoFactor.recovery.remaining", { count: 0 }))).toBeInTheDocument();
@@ -431,7 +557,7 @@ describe("TwoFactorCard recovery codes", () => {
     try {
       renderCard();
 
-      await enroll();
+      await enroll(user);
       await submitCode(user, "123456");
       await screen.findByTestId("recovery-codes-view");
 

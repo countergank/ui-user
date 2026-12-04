@@ -937,6 +937,8 @@ export const en = {
     twoFactor: {
       title: "Two-factor authentication",
       actions: {
+        enroll: "Set up two-factor",
+        checkingState: "Checking the current state…",
         enrolling: "Setting up…",
         retry: "Retry",
         continue: "Continue",
@@ -964,6 +966,8 @@ export const en = {
       activated: "Second factor activated.",
       activatedDescription: "From now on, sign-in asks for the code from your app.",
       reenrollHint: "Start the enrollment again to get a new code.",
+      enrollOffer: "Add a second factor so signing in asks for the code from your app.",
+      stateUnavailable: "We could not check the second factor state.",
       recovery: {
         title: "Recovery codes",
         warning: "Save these codes now: they will never be shown again.",

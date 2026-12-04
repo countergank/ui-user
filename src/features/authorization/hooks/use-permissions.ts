@@ -11,6 +11,7 @@ export interface PermissionsResult {
   role: string | null;
   permissions: string[];
   recoveryCodesRemaining: number | null;
+  twoFactorEnabled: boolean | null;
   isLoading: boolean;
   isError: boolean;
   refetch: () => void;
@@ -42,6 +43,7 @@ export function usePermissions(): PermissionsResult {
     role: authenticated ? (data?.role ?? null) : null,
     permissions: authenticated ? (data?.permissions ?? []) : [],
     recoveryCodesRemaining: authenticated ? (data?.recoveryCodesRemaining ?? null) : null,
+    twoFactorEnabled: authenticated ? (data?.twoFactorEnabled ?? null) : null,
     isLoading: authenticated && isLoading,
     isError: authenticated && isError,
     refetch: () => {

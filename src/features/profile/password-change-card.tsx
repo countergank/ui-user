@@ -113,7 +113,7 @@ export function PasswordChangeCard() {
   });
 
   return (
-    <Card className="w-full max-w-2xl border-panel-border bg-panel text-panel-foreground">
+    <Card className="w-full border-panel-border bg-panel text-panel-foreground">
       <CardHeader className="space-y-1.5">
         <h3 className="font-semibold leading-none tracking-tight">{t("password.title")}</h3>
         <p className="text-sm text-muted-foreground">{t("password.description")}</p>

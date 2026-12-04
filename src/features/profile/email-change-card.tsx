@@ -130,7 +130,7 @@ export function EmailChangeCard({ currentEmail }: { currentEmail: string }) {
   );
 
   return (
-    <Card className="w-full max-w-2xl border-panel-border bg-panel text-panel-foreground">
+    <Card className="w-full border-panel-border bg-panel text-panel-foreground">
       <CardHeader className="space-y-1.5">
         <h3 className="font-semibold leading-none tracking-tight">{t("email.title")}</h3>
         <p className="text-sm text-muted-foreground">{t("email.description")}</p>
@@ -150,14 +150,14 @@ export function EmailChangeCard({ currentEmail }: { currentEmail: string }) {
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>{t("email.fields.newEmail")}</FormLabel>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                     <FormControl>
                       <Input type="email" autoComplete="email" {...field} />
                     </FormControl>
                     <Button
                       type="button"
                       variant="outline"
-                      className="h-10 px-4"
+                      className="h-10 shrink-0 px-4"
                       disabled={codeMutation.isPending}
                       aria-busy={codeMutation.isPending}
                       onClick={() => {

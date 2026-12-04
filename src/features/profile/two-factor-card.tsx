@@ -54,7 +54,9 @@ export type TwoFactorCodeValues = z.output<ReturnType<typeof twoFactorSchema>>;
 export type TwoFactorCodeInput = z.input<ReturnType<typeof twoFactorSchema>>;
 
 /**
- * @returns The two-factor section: a card that starts the TOTP enrollment, renders the QR
+ * @returns The two-factor section: a card that reads the current second-factor state from the
+ * session profile and, while it is inactive, offers the enrollment behind an explicit action;
+ * the enrollment never starts on mount. Once offered, it renders the QR
  * from the `otpauthUrl` next to the one-time base32 secret with a copy action, confirms
  * with the 6-digit code, shows the single-use recovery codes of the activation exactly
  * once behind a saved-confirmation gate, and keeps the remaining count with a regenerate
@@ -68,7 +70,13 @@ export type TwoFactorCodeInput = z.input<ReturnType<typeof twoFactorSchema>>;
 export function TwoFactorCard() {
   const { t } = useTranslation("profile");
   const { t: tCommon } = useTranslation();
-  const { recoveryCodesRemaining } = usePermissions();
+  const {
+    recoveryCodesRemaining,
+    twoFactorEnabled,
+    isLoading: stateLoading,
+    isError: stateError,
+    refetch: refetchState,
+  } = usePermissions();
   const enrollMutation = useEnrollTwoFactor();
   const activateMutation = useActivateTwoFactor();
   const [enrollment, setEnrollment] = useState<TwoFactorEnrollmentDTO | null>(null);
@@ -103,7 +111,7 @@ export function TwoFactorCard() {
     enrollMutation.error instanceof AppError &&
     enrollMutation.error.code === TWO_FACTOR_ALREADY_ACTIVE_CODE;
 
-  const secondFactorActive = activated || alreadyActive;
+  const secondFactorActive = activated || alreadyActive || twoFactorEnabled === true;
 
   const enrollPresentation =
     enrollMutation.error === null || alreadyActive
@@ -127,16 +135,6 @@ export function TwoFactorCard() {
       },
     });
   };
-
-  const enrolledOnce = useRef(false);
-  useEffect(() => {
-    if (enrolledOnce.current) {
-      return;
-    }
-
-    enrolledOnce.current = true;
-    startEnrollment();
-  });
 
   const onSubmit = form.handleSubmit((values) => {
     if (activateMutation.isPending) {
@@ -220,12 +218,7 @@ export function TwoFactorCard() {
               </Alert>
             ) : enrollment === null ? (
               <>
-                {enrollPresentation === null ? (
-                  <output className="flex items-center gap-2 text-sm text-muted-foreground">
-                    <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-                    {t("twoFactor.actions.enrolling")}
-                  </output>
-                ) : (
+                {enrollPresentation !== null ? (
                   <>
                     <p
                       role="alert"
@@ -249,6 +242,44 @@ export function TwoFactorCard() {
                       ) : null}
                       {t("twoFactor.actions.retry")}
                     </Button>
+                  </>
+                ) : enrollMutation.isPending || stateLoading ? (
+                  <output className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                    {enrollMutation.isPending
+                      ? t("twoFactor.actions.enrolling")
+                      : t("twoFactor.actions.checkingState")}
+                  </output>
+                ) : stateError ? (
+                  <>
+                    <output className="text-sm font-medium text-destructive">
+                      {t("twoFactor.stateUnavailable")}
+                    </output>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="h-10 w-full max-w-md self-center px-4"
+                      onClick={() => {
+                        refetchState();
+                      }}
+                    >
+                      {t("twoFactor.actions.retry")}
+                    </Button>
+                  </>
+                ) : (
+                  <>
+                    <p className="text-sm text-muted-foreground">{t("twoFactor.enrollOffer")}</p>
+                    <div>
+                      <Button
+                        type="button"
+                        className="h-10 px-4"
+                        onClick={() => {
+                          startEnrollment();
+                        }}
+                      >
+                        {t("twoFactor.actions.enroll")}
+                      </Button>
+                    </div>
                   </>
                 )}
               </>
