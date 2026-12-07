@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse, delay } from "msw";
 import { setupServer } from "msw/node";
@@ -19,6 +19,7 @@ const ACTIVATE_URL = "https://test.invalid/auth/2fa/activate";
 const REFRESH_URL = "https://test.invalid/auth/refresh";
 const ME_URL = "https://test.invalid/auth/me";
 const REGENERATE_URL = "https://test.invalid/auth/2fa/recovery-codes/regenerate";
+const DISABLE_URL = "https://test.invalid/auth/2fa/disable";
 
 const t = i18n.getFixedT(null, "profile");
 const tCommon = i18n.getFixedT(null, "common");
@@ -46,6 +47,8 @@ const ME_RESPONSE = {
 let enrollCount = 0;
 let activateCount = 0;
 let activateBody: { code?: string } | null = null;
+let disableCount = 0;
+let disableBody: unknown = null;
 
 const server = setupServer(
   http.get(ME_URL, () => HttpResponse.json(ME_RESPONSE)),
@@ -91,6 +94,8 @@ afterEach(() => {
   enrollCount = 0;
   activateCount = 0;
   activateBody = null;
+  disableCount = 0;
+  disableBody = null;
   sessionStore.setState(initialSessionState);
 });
 
@@ -712,5 +717,202 @@ describe("TwoFactorCard recovery codes", () => {
       "",
     );
     expect(screen.queryByText(tCommon("error.ua.UA-AUTH-002"))).toBeNull();
+  });
+});
+
+describe("TwoFactorCard second factor disable", () => {
+  function activeMe() {
+    server.use(
+      http.get(ME_URL, () =>
+        HttpResponse.json({
+          ...ME_RESPONSE,
+          twoFactorEnabled: disableCount === 0,
+          recoveryCodesRemaining: disableCount === 0 ? 10 : 0,
+        }),
+      ),
+    );
+  }
+
+  it("shows the second factor state from /auth/me", async () => {
+    renderCard();
+
+    expect(await screen.findByTestId("two-factor-status")).toHaveTextContent(
+      t("twoFactor.status.inactive"),
+    );
+  });
+
+  it("shows the active state from /auth/me", async () => {
+    activeMe();
+    renderCard();
+
+    expect(await screen.findByTestId("two-factor-status")).toHaveTextContent(
+      t("twoFactor.status.active"),
+    );
+  });
+
+  it("disables the second factor with the current password and a recovery code", async () => {
+    activeMe();
+    server.use(
+      http.post(DISABLE_URL, async ({ request }) => {
+        disableCount += 1;
+        disableBody = await request.json();
+
+        return HttpResponse.json({ twoFactorEnabled: false });
+      }),
+    );
+    renderCard();
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole("button", { name: t("twoFactor.disable.action") }));
+
+    expect(await screen.findByText(t("twoFactor.disable.description"))).toBeInTheDocument();
+    await user.type(screen.getByLabelText(t("twoFactor.disable.passwordLabel")), "S3cret@2026");
+    await user.type(screen.getByLabelText(t("twoFactor.disable.codeLabel")), "a2c4d6e8f9");
+    await user.click(screen.getByRole("button", { name: t("twoFactor.disable.confirm") }));
+
+    expect(await screen.findByTestId("two-factor-status")).toHaveTextContent(
+      t("twoFactor.status.inactive"),
+    );
+    expect(disableBody).toEqual({ currentPassword: "S3cret@2026", code: "a2c4d6e8f9" });
+    expect(screen.getByText(t("twoFactor.disable.emailNotice"))).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: t("twoFactor.disable.action") })).toBeNull();
+  });
+
+  it("keeps the disable dialog open with the catalog copy on a wrong password", async () => {
+    activeMe();
+    server.use(
+      http.post(DISABLE_URL, () =>
+        HttpResponse.json(
+          { statusCode: 401, code: "UA-AUTH-002", message: "invalid credentials" },
+          { status: 401 },
+        ),
+      ),
+    );
+    renderCard();
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole("button", { name: t("twoFactor.disable.action") }));
+    await user.type(
+      await screen.findByLabelText(t("twoFactor.disable.passwordLabel")),
+      "WrongPassword1",
+    );
+    await user.type(screen.getByLabelText(t("twoFactor.disable.codeLabel")), "123456");
+    await user.click(screen.getByRole("button", { name: t("twoFactor.disable.confirm") }));
+
+    expect(
+      await screen.findByText(t("twoFactor.disable.errors.passwordInvalid")),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText(t("twoFactor.disable.passwordLabel"))).toBeInTheDocument();
+    expect(screen.getByTestId("two-factor-status")).toHaveTextContent(t("twoFactor.status.active"));
+    expect(disableCount).toBe(0);
+  });
+
+  it("turns the state inactive after disabling a factor the enrollment reported as already active", async () => {
+    server.use(
+      http.get(ME_URL, () => HttpResponse.json({ ...ME_RESPONSE, recoveryCodesRemaining: 10 })),
+      http.post(ENROLL_URL, () =>
+        HttpResponse.json(
+          { statusCode: 409, code: "UA-AUTH-015", message: "already active" },
+          { status: 409 },
+        ),
+      ),
+      http.post(DISABLE_URL, () => HttpResponse.json({ twoFactorEnabled: false })),
+    );
+    renderCard();
+    const user = userEvent.setup();
+
+    await clickEnrollOffer(user);
+    expect(await screen.findByTestId("two-factor-status")).toHaveTextContent(
+      t("twoFactor.status.active"),
+    );
+
+    await user.click(await screen.findByRole("button", { name: t("twoFactor.disable.action") }));
+    await user.type(
+      await screen.findByLabelText(t("twoFactor.disable.passwordLabel")),
+      "S3cret@2026",
+    );
+    await user.type(screen.getByLabelText(t("twoFactor.disable.codeLabel")), "123456");
+    await user.click(screen.getByRole("button", { name: t("twoFactor.disable.confirm") }));
+
+    expect(await screen.findByTestId("two-factor-status")).toHaveTextContent(
+      t("twoFactor.status.inactive"),
+    );
+    expect(screen.queryByRole("button", { name: t("twoFactor.disable.action") })).toBeNull();
+  });
+
+  it("shows the catalog copy when the factor code is rejected", async () => {
+    activeMe();
+    server.use(
+      http.post(DISABLE_URL, () =>
+        HttpResponse.json(
+          { statusCode: 401, code: "UA-AUTH-013", message: "invalid code" },
+          { status: 401 },
+        ),
+      ),
+    );
+    renderCard();
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole("button", { name: t("twoFactor.disable.action") }));
+    await user.type(
+      await screen.findByLabelText(t("twoFactor.disable.passwordLabel")),
+      "S3cret@2026",
+    );
+    await user.type(screen.getByLabelText(t("twoFactor.disable.codeLabel")), "999999");
+    await user.click(screen.getByRole("button", { name: t("twoFactor.disable.confirm") }));
+
+    expect(await screen.findByText(tCommon("error.ua.UA-AUTH-013"))).toBeInTheDocument();
+    expect(screen.getByTestId("two-factor-status")).toHaveTextContent(t("twoFactor.status.active"));
+  });
+
+  it("has no axe violations with the disable dialog open", async () => {
+    activeMe();
+    const { container } = renderCard();
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole("button", { name: t("twoFactor.disable.action") }));
+
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it("requires both the password and the code before calling the API", async () => {
+    activeMe();
+    renderCard();
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole("button", { name: t("twoFactor.disable.action") }));
+    await user.click(screen.getByRole("button", { name: t("twoFactor.disable.confirm") }));
+
+    expect(await screen.findByText(t("twoFactor.disable.passwordRequired"))).toBeInTheDocument();
+    expect(screen.getByText(t("twoFactor.disable.codeRequired"))).toBeInTheDocument();
+    expect(disableBody).toBeNull();
+  });
+});
+
+describe("TwoFactorCard second factor actions", () => {
+  it("groups the recovery and disable actions in one labelled section, with the disable in destructive tone", async () => {
+    server.use(
+      http.get(ME_URL, () =>
+        HttpResponse.json({
+          ...ME_RESPONSE,
+          twoFactorEnabled: true,
+          recoveryCodesRemaining: 5,
+        }),
+      ),
+    );
+    renderCard();
+
+    const actions = await screen.findByRole("region", { name: t("twoFactor.actions.title") });
+    const regenerate = within(actions).getByRole("button", {
+      name: t("twoFactor.recovery.regenerate"),
+    });
+    const disable = within(actions).getByRole("button", { name: t("twoFactor.disable.action") });
+
+    expect(regenerate).toBeInTheDocument();
+    expect(disable).toBeInTheDocument();
+    expect(disable.className).toContain("text-destructive");
+    expect(
+      within(actions).getByText(t("twoFactor.recovery.remaining", { count: 5 })),
+    ).toBeInTheDocument();
   });
 });

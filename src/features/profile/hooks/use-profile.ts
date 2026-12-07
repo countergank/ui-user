@@ -6,6 +6,7 @@ import { sessionStore } from "@/lib/session/session-store";
 
 import {
   activateTwoFactor,
+  disableTwoFactor,
   enrollTwoFactor,
   fetchProfile,
   regenerateRecoveryCodes,
@@ -72,6 +73,29 @@ export function useRegenerateRecoveryCodes() {
   return useMutation({
     mutationFn: (currentPassword: string) => regenerateRecoveryCodes(currentPassword),
     onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: permissionsQueryKey });
+    },
+  });
+}
+
+/**
+ * @returns The disable mutation: turns the second factor off after the identity check, then
+ * seeds the `/auth/me` cache with the factor off and no recovery codes left so the screen
+ * reflects the new state at once, and invalidates the query so the API stays the source of
+ * truth.
+ */
+export function useDisableTwoFactor() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ currentPassword, code }: { currentPassword: string; code: string }) =>
+      disableTwoFactor(currentPassword, code),
+    onSuccess: () => {
+      queryClient.setQueryData<MeResponse>(permissionsQueryKey, (current) =>
+        current === undefined
+          ? current
+          : { ...current, twoFactorEnabled: false, recoveryCodesRemaining: 0 },
+      );
       void queryClient.invalidateQueries({ queryKey: permissionsQueryKey });
     },
   });

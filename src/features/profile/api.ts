@@ -15,7 +15,11 @@ export type TwoFactorEnrollmentDTO = z.infer<typeof twoFactorEnrollmentSchema>;
 
 export type TwoFactorActivationDTO = z.infer<typeof twoFactorActivationSchema>;
 
+export type TwoFactorDisableDTO = z.infer<typeof twoFactorDisableSchema>;
+
 const TWO_FACTOR_CODE_PATTERN = /^\d{6}$/;
+
+const TWO_FACTOR_DISABLE_CODE_PATTERN = /^(\d{6}|[0-9A-HJKMNP-TV-Z]{10})$/i;
 
 const twoFactorEnrollmentSchema = z.object({
   secret: z.string().min(1),
@@ -29,6 +33,10 @@ const twoFactorActivationSchema = z.object({
 
 const recoveryCodesSchema = z.object({
   recoveryCodes: z.array(z.string().min(1)).min(1),
+});
+
+const twoFactorDisableSchema = z.object({
+  twoFactorEnabled: z.literal(false),
 });
 
 /**
@@ -126,6 +134,34 @@ export async function activateTwoFactor(code: string): Promise<TwoFactorActivati
   });
 
   return twoFactorActivationSchema.parse(raw);
+}
+
+/**
+ * @param currentPassword - the password the user signed in with; the backend demands it so a
+ * stolen bearer token cannot turn off the second factor on its own.
+ * @param code - a live factor: the 6 digits the authenticator app shows, or one of the
+ * 10-character recovery codes. Anything else is rejected as `UA-AUTH-013` before any network
+ * traffic, mirroring the server contract.
+ * @returns The cleared flag the API echoes. The disable purges the TOTP secret, the whole
+ * recovery set and the state flags in one write, and the API emails the user about it.
+ */
+export async function disableTwoFactor(
+  currentPassword: string,
+  code: string,
+): Promise<TwoFactorDisableDTO> {
+  if (!TWO_FACTOR_DISABLE_CODE_PATTERN.test(code)) {
+    throw new AppError(
+      "The two-factor disable code must be 6 digits or a 10-character recovery code.",
+      { code: "UA-AUTH-013", status: 401 },
+    );
+  }
+
+  const raw = await httpClient.request<unknown>("/auth/2fa/disable", {
+    method: "POST",
+    body: { currentPassword, code },
+  });
+
+  return twoFactorDisableSchema.parse(raw);
 }
 
 /**

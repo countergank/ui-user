@@ -8,6 +8,7 @@ import { httpClient } from "@/lib/session/session";
 import {
   activateTwoFactor,
   changePassword,
+  disableTwoFactor,
   enrollTwoFactor,
   regenerateRecoveryCodes,
   requestEmailChange,
@@ -26,6 +27,57 @@ beforeEach(() => {
 function photoFile(bytes: number, type = "image/png"): File {
   return new File([new Uint8Array(bytes)], "me.png", { type });
 }
+
+describe("disableTwoFactor", () => {
+  it("posts the current password and the code on /auth/2fa/disable and returns the cleared flag", async () => {
+    requestSpy.mockResolvedValue({ twoFactorEnabled: false });
+
+    const result = await disableTwoFactor("S3cret@2026", "123456");
+
+    expect(result).toEqual({ twoFactorEnabled: false });
+    expect(requestSpy).toHaveBeenCalledTimes(1);
+    const [path, options] = requestSpy.mock.calls[0] as [
+      string,
+      { method?: string; body?: unknown },
+    ];
+    expect(path).toBe("/auth/2fa/disable");
+    expect(options.method).toBe("POST");
+    expect(options.body).toEqual({ currentPassword: "S3cret@2026", code: "123456" });
+  });
+
+  it("accepts a ten-character Crockford base32 recovery code in any case", async () => {
+    requestSpy.mockResolvedValue({ twoFactorEnabled: false });
+
+    await disableTwoFactor("S3cret@2026", "a2c4d6e8f9");
+
+    expect(requestSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it("rejects a code with a trailing line terminator before any network traffic", async () => {
+    const totp = await disableTwoFactor("S3cret@2026", "123456\n").catch(
+      (thrown: unknown) => thrown,
+    );
+    const recovery = await disableTwoFactor("S3cret@2026", "a2c4d6e8f9\n").catch(
+      (thrown: unknown) => thrown,
+    );
+
+    expect(totp).toBeInstanceOf(AppError);
+    expect((totp as AppError).code).toBe("UA-AUTH-013");
+    expect(recovery).toBeInstanceOf(AppError);
+    expect((recovery as AppError).code).toBe("UA-AUTH-013");
+    expect(requestSpy).not.toHaveBeenCalled();
+  });
+
+  it("rejects a code that is neither six digits nor a recovery code before any network traffic", async () => {
+    const error = await disableTwoFactor("S3cret@2026", "12a456").catch(
+      (thrown: unknown) => thrown,
+    );
+
+    expect(error).toBeInstanceOf(AppError);
+    expect((error as AppError).code).toBe("UA-AUTH-013");
+    expect(requestSpy).not.toHaveBeenCalled();
+  });
+});
 
 describe("requestEmailChangeCode", () => {
   it("posts on /users/change-email/code and resolves on 200", async () => {

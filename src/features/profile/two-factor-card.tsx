@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { TFunction } from "i18next";
-import { Check, Loader2, ShieldCheck, TriangleAlert } from "lucide-react";
+import { Check, KeyRound, Loader2, ShieldCheck, ShieldOff, TriangleAlert } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
@@ -26,6 +26,7 @@ import type { ApiErrorMessageKey } from "@/lib/errors/resolve";
 import { resolveApiErrorPresentation } from "@/lib/errors/resolve";
 
 import type { TwoFactorEnrollmentDTO } from "./api";
+import { DisableTwoFactorDialog } from "./disable-two-factor-dialog";
 import { useActivateTwoFactor, useEnrollTwoFactor } from "./hooks/use-profile";
 import { RecoveryCodesView } from "./recovery-codes-view";
 import { RegenerateRecoveryCodesDialog } from "./regenerate-recovery-codes-dialog";
@@ -55,8 +56,8 @@ export type TwoFactorCodeInput = z.input<ReturnType<typeof twoFactorSchema>>;
 
 /**
  * @returns The two-factor section: a card that reads the current second-factor state from the
- * session profile and, while it is inactive, offers the enrollment behind an explicit action;
- * the enrollment never starts on mount. Once offered, it renders the QR
+ * session profile, shows it as active or inactive, and while it is inactive offers the enrollment
+ * behind an explicit action; the enrollment never starts on mount. Once offered, it renders the QR
  * from the `otpauthUrl` next to the one-time base32 secret with a copy action, confirms
  * with the 6-digit code, shows the single-use recovery codes of the activation exactly
  * once behind a saved-confirmation gate, and keeps the remaining count with a regenerate
@@ -65,7 +66,9 @@ export type TwoFactorCodeInput = z.input<ReturnType<typeof twoFactorSchema>>;
  * the activated state instead of a retryable error. A wrong code stays retryable
  * with its catalog copy; a `UA-AUTH-012` on activation (budget exhausted, enrollment
  * purged) replaces the form with an offer to enroll again, which always yields a fresh
- * secret.
+ * secret. An active second factor can also be turned off: the disable demands the current
+ * password plus a live factor, and on success the card shows the inactive state with the
+ * notice that the API emailed the user.
  */
 export function TwoFactorCard() {
   const { t } = useTranslation("profile");
@@ -84,6 +87,8 @@ export function TwoFactorCard() {
   const [activated, setActivated] = useState(false);
   const [recoveryCodes, setRecoveryCodes] = useState<string[] | null>(null);
   const [regenerateOpen, setRegenerateOpen] = useState(false);
+  const [disableOpen, setDisableOpen] = useState(false);
+  const [disableDone, setDisableDone] = useState(false);
   const [enrollmentExpired, setEnrollmentExpired] = useState(false);
   const [activateErrorKey, setActivateErrorKey] = useState<ApiErrorMessageKey | null>(null);
   const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
@@ -118,6 +123,11 @@ export function TwoFactorCard() {
       ? null
       : resolveApiErrorPresentation(enrollMutation.error);
 
+  const showRecoveryActions =
+    recoveryCodesRemaining !== null && (recoveryCodesRemaining > 0 || secondFactorActive);
+
+  const showDisableAction = secondFactorActive && !disableDone;
+
   const startEnrollment = () => {
     if (enrollMutation.isPending) {
       return;
@@ -127,6 +137,7 @@ export function TwoFactorCard() {
     setRecoveryCodes(null);
     setEnrollmentExpired(false);
     setActivateErrorKey(null);
+    setDisableDone(false);
     setStep("scan");
     form.reset({ code: "" });
     enrollMutation.mutate(undefined, {
@@ -197,6 +208,23 @@ export function TwoFactorCard() {
         <h3 className="font-semibold leading-none tracking-tight">{t("twoFactor.title")}</h3>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
+        {stateLoading || stateError ? null : (
+          <p
+            data-testid="two-factor-status"
+            className="flex items-center gap-2 text-sm text-muted-foreground"
+          >
+            <ShieldCheck
+              className={`size-4 shrink-0 ${secondFactorActive ? "text-primary" : "text-muted-foreground"}`}
+              aria-hidden="true"
+            />
+            {secondFactorActive ? t("twoFactor.status.active") : t("twoFactor.status.inactive")}
+          </p>
+        )}
+        {disableDone ? (
+          <Alert data-testid="two-factor-disabled-notice">
+            <AlertDescription>{t("twoFactor.disable.emailNotice")}</AlertDescription>
+          </Alert>
+        ) : null}
         {recoveryCodes !== null ? (
           <RecoveryCodesView
             codes={recoveryCodes}
@@ -462,25 +490,56 @@ export function TwoFactorCard() {
                 )}
               </>
             )}
-            {recoveryCodesRemaining !== null &&
-            (recoveryCodesRemaining > 0 || secondFactorActive) ? (
-              <div className="flex flex-col gap-2" data-testid="recovery-codes-status">
-                <p className="text-sm text-muted-foreground">
-                  {t("twoFactor.recovery.remaining", { count: recoveryCodesRemaining })}
-                </p>
-                <div>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="h-10 px-4"
-                    onClick={() => {
-                      setRegenerateOpen(true);
-                    }}
-                  >
-                    {t("twoFactor.recovery.regenerate")}
-                  </Button>
-                </div>
-              </div>
+            {showRecoveryActions || showDisableAction ? (
+              <section
+                aria-labelledby="two-factor-actions-title"
+                className="flex flex-col gap-3 border-t border-panel-border pt-4"
+              >
+                <h4
+                  id="two-factor-actions-title"
+                  className="font-mono text-[0.65rem] uppercase tracking-[0.16em] text-muted-foreground"
+                >
+                  {t("twoFactor.actions.title")}
+                </h4>
+                {showRecoveryActions ? (
+                  <div className="flex flex-col gap-2" data-testid="recovery-codes-status">
+                    <p className="text-sm text-muted-foreground">
+                      {t("twoFactor.recovery.remaining", { count: recoveryCodesRemaining })}
+                    </p>
+                    <div>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="h-10 px-4"
+                        onClick={() => {
+                          setRegenerateOpen(true);
+                        }}
+                      >
+                        <KeyRound aria-hidden="true" />
+                        {t("twoFactor.recovery.regenerate")}
+                      </Button>
+                    </div>
+                  </div>
+                ) : null}
+                {showDisableAction ? (
+                  <div className="flex flex-col gap-2" data-testid="two-factor-disable">
+                    <p className="text-sm text-muted-foreground">{t("twoFactor.disable.hint")}</p>
+                    <div>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="h-10 border-destructive/60 px-4 text-destructive hover:border-destructive hover:bg-destructive/10 hover:text-destructive"
+                        onClick={() => {
+                          setDisableOpen(true);
+                        }}
+                      >
+                        <ShieldOff aria-hidden="true" />
+                        {t("twoFactor.disable.action")}
+                      </Button>
+                    </div>
+                  </div>
+                ) : null}
+              </section>
             ) : null}
           </>
         )}
@@ -489,6 +548,17 @@ export function TwoFactorCard() {
           onOpenChange={setRegenerateOpen}
           onRegenerated={(codes) => {
             setRecoveryCodes(codes);
+          }}
+        />
+        <DisableTwoFactorDialog
+          open={disableOpen}
+          onOpenChange={setDisableOpen}
+          onDisabled={() => {
+            setActivated(false);
+            setRecoveryCodes(null);
+            setEnrollment(null);
+            enrollMutation.reset();
+            setDisableDone(true);
           }}
         />
       </CardContent>

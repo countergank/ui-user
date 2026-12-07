@@ -959,6 +959,10 @@ export const pt: {
     },
     twoFactor: {
       title: "Autenticação de dois fatores",
+      status: {
+        active: "Segundo fator ativo.",
+        inactive: "Segundo fator inativo.",
+      },
       actions: {
         enroll: "Configurar segundo fator",
         checkingState: "Verificando o estado…",
@@ -969,6 +973,7 @@ export const pt: {
         activate: "Confirmar código",
         activating: "Confirmando…",
         reenroll: "Começar de novo",
+        title: "Ações do segundo fator",
       },
       qrLabel: "QR code para escanear com seu app autenticador",
       qrHint: "Escaneie-o com seu app autenticador para adicionar a conta.",
@@ -1014,6 +1019,25 @@ export const pt: {
           passwordRequired: "Informe sua senha atual.",
           action: "Regenerar",
           cancel: "Cancelar",
+        },
+      },
+      disable: {
+        hint: "Você pode desativá-lo quando quiser: a conta volta a pedir apenas a senha.",
+        action: "Desativar",
+        title: "Desativar o segundo fator",
+        description:
+          "Para desativar, confirme sua senha atual e um código válido do seu app ou um dos seus códigos de recuperação. O segredo e todos os códigos são apagados.",
+        passwordLabel: "Senha atual",
+        codeLabel: "Código do app ou de recuperação",
+        codeHint: "6 dígitos do seu app, ou um dos códigos de recuperação de 10 caracteres.",
+        passwordRequired: "Informe sua senha atual.",
+        codeRequired: "Informe o código do seu app ou um código de recuperação.",
+        confirm: "Confirmar desativação",
+        cancel: "Cancelar",
+        disabling: "Desativando…",
+        emailNotice: "Segundo fator desativado. Enviamos um email avisando a desativação.",
+        errors: {
+          passwordInvalid: "A senha atual está incorreta.",
         },
       },
       errors: {

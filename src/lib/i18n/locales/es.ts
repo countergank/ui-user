@@ -960,6 +960,10 @@ export const es: {
     },
     twoFactor: {
       title: "Autenticación de dos factores",
+      status: {
+        active: "Segundo factor activo.",
+        inactive: "Segundo factor inactivo.",
+      },
       actions: {
         enroll: "Configurar segundo factor",
         checkingState: "Consultando el estado…",
@@ -970,6 +974,7 @@ export const es: {
         activate: "Confirmar código",
         activating: "Confirmando…",
         reenroll: "Empezar de nuevo",
+        title: "Acciones del segundo factor",
       },
       qrLabel: "Código QR para escanear con tu app de autenticación",
       qrHint: "Escanealo con tu app de autenticación para agregar la cuenta.",
@@ -1016,6 +1021,25 @@ export const es: {
           passwordRequired: "Ingresá tu contraseña actual.",
           action: "Regenerar",
           cancel: "Cancelar",
+        },
+      },
+      disable: {
+        hint: "Podés darlo de baja cuando quieras: la cuenta vuelve a pedir solo la contraseña.",
+        action: "Dar de baja",
+        title: "Dar de baja el segundo factor",
+        description:
+          "Para darlo de baja confirmá tu contraseña actual y un código válido de tu app o uno de tus códigos de recuperación. Se borran el secreto y todos los códigos.",
+        passwordLabel: "Contraseña actual",
+        codeLabel: "Código de la app o de recuperación",
+        codeHint: "6 dígitos de tu app, o uno de los códigos de recuperación de 10 caracteres.",
+        passwordRequired: "Ingresá tu contraseña actual.",
+        codeRequired: "Ingresá el código de tu app o un código de recuperación.",
+        confirm: "Confirmar baja",
+        cancel: "Cancelar",
+        disabling: "Dando de baja…",
+        emailNotice: "Segundo factor desactivado. Te enviamos un email avisando la desactivación.",
+        errors: {
+          passwordInvalid: "La contraseña actual es incorrecta.",
         },
       },
       errors: {
