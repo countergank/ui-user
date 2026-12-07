@@ -22,12 +22,12 @@ No-objetivos (del issue #147): forzar enrolamiento desde el panel admin; la pant
 
 | ID | Specs | Route | Commit |
 |---|---|---|---|
-| T1 | S1 | Estado activo/inactivo explícito en `two-factor-card.tsx` desde `/auth/me` | — (sin commit) |
-| T2 | S2 | `disableTwoFactor` en `api.ts` (guard de formato + schema de respuesta), `useDisableTwoFactor`, `disable-two-factor-dialog.tsx` | — (sin commit) |
-| T3 | S3 | Reflejo inmediato del estado tras la baja + aviso del email de desactivación | — (sin commit) |
-| T4 | S4 | Copys i18n es/en/pt del flujo de baja | — (sin commit) |
-| T5 | S5 | Tests de componente del flujo completo y del rechazo por contraseña | — (sin commit) |
-| T6 | S6 | Agrupar «regenerar códigos» y «dar de baja» en una sección de acciones propia de la card, con jerarquía visual y tono destructivo para la baja | — (sin commit) |
+| T1 | S1 | Estado activo/inactivo explícito en `two-factor-card.tsx` desde `/auth/me` | 8bb681f |
+| T2 | S2 | `disableTwoFactor` en `api.ts` (guard de formato + schema de respuesta), `useDisableTwoFactor`, `disable-two-factor-dialog.tsx` | 8bb681f |
+| T3 | S3 | Reflejo inmediato del estado tras la baja + aviso del email de desactivación | 8bb681f |
+| T4 | S4 | Copys i18n es/en/pt del flujo de baja | 8bb681f |
+| T5 | S5 | Tests de componente del flujo completo y del rechazo por contraseña | 8bb681f |
+| T6 | S6 | Agrupar «regenerar códigos» y «dar de baja» en una sección de acciones propia de la card, con jerarquía visual y tono destructivo para la baja | b680206 |
 
 ## Log
 
@@ -89,3 +89,16 @@ semántica. Test RED propio (`groups the recovery and disable actions…`) obser
 verde después. Verificación: `pnpm exec vitest run src/features/profile src/lib/i18n/parity.test.ts` 99 tests,
 Biome limpio, `tsc -b --noEmit` exit 0; y `make ci` completo exit 0 con 125 archivos / 1176 tests y coverage
 97.81 / 93.72 / 93.95.
+L16: Segundo commit: `b680206` «feat(profile): group the second factor actions» (6 archivos, 102 inserciones).
+Assess de RDD para ese segundo candidato: `reviewDue: false` (bajo el presupuesto, 131 líneas cambiadas) — no
+requiere otra pasada de review nativo.
+L17: Corte de slice: la rama acumula **752 líneas autoradas en 2 commits** sobre `origin/develop`, arriba del
+umbral de ~400. Límite registrado: `8bb681f` = T1–T5 (baja + estado + i18n + tests), `b680206` = T6 (jerarquía
+de acciones). Forma de entrega al publicar: un PR con los dos commits, o partirlo en PRs encadenados si la
+revisión humana pide menos por pantalla.
+L18: #124: el board pasó a `In Progress` el **2026-11-27T22:07:49Z**, movido a mano por `leandrojaviercepeda`
+(antes, el 2026-11-18T13:11:57Z, lo había movido `github-project-automation[bot]` al entrar al proyecto). No hay
+rama remota ni local con `124`, ningún commit en ninguna rama lo menciona, ningún PR mergeado lo menciona, y el
+último cambio en `recent-audit-card.tsx` / `activity-card.tsx` en develop es `8557865` (rebrand COU-344, previo
+al issue). Conclusión: se marcó en progreso y no se escribió una línea. Board corregido a `Todo` con
+autorización del humano; queda como candidato para después.
