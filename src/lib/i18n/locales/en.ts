@@ -936,6 +936,10 @@ export const en = {
     },
     twoFactor: {
       title: "Two-factor authentication",
+      status: {
+        active: "Second factor active.",
+        inactive: "Second factor inactive.",
+      },
       actions: {
         enroll: "Set up two-factor",
         checkingState: "Checking the current state…",
@@ -991,6 +995,25 @@ export const en = {
           passwordRequired: "Enter your current password.",
           action: "Regenerate",
           cancel: "Cancel",
+        },
+      },
+      disable: {
+        hint: "You can turn it off whenever you want: the account asks for the password only again.",
+        action: "Turn off",
+        title: "Turn off the second factor",
+        description:
+          "To turn it off, confirm your current password and a live code from your app or one of your recovery codes. The secret and every code are erased.",
+        passwordLabel: "Current password",
+        codeLabel: "App code or recovery code",
+        codeHint: "6 digits from your app, or one of the 10-character recovery codes.",
+        passwordRequired: "Enter your current password.",
+        codeRequired: "Enter the code from your app or a recovery code.",
+        confirm: "Confirm turn off",
+        cancel: "Cancel",
+        disabling: "Turning off…",
+        emailNotice: "Second factor turned off. We emailed you about the deactivation.",
+        errors: {
+          passwordInvalid: "The current password is incorrect.",
         },
       },
       errors: {
