@@ -53,6 +53,21 @@ describe("disableTwoFactor", () => {
     expect(requestSpy).toHaveBeenCalledTimes(1);
   });
 
+  it("rejects a code with a trailing line terminator before any network traffic", async () => {
+    const totp = await disableTwoFactor("S3cret@2026", "123456\n").catch(
+      (thrown: unknown) => thrown,
+    );
+    const recovery = await disableTwoFactor("S3cret@2026", "a2c4d6e8f9\n").catch(
+      (thrown: unknown) => thrown,
+    );
+
+    expect(totp).toBeInstanceOf(AppError);
+    expect((totp as AppError).code).toBe("UA-AUTH-013");
+    expect(recovery).toBeInstanceOf(AppError);
+    expect((recovery as AppError).code).toBe("UA-AUTH-013");
+    expect(requestSpy).not.toHaveBeenCalled();
+  });
+
   it("rejects a code that is neither six digits nor a recovery code before any network traffic", async () => {
     const error = await disableTwoFactor("S3cret@2026", "12a456").catch(
       (thrown: unknown) => thrown,

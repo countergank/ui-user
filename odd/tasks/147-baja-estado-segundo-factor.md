@@ -102,3 +102,10 @@ rama remota ni local con `124`, ningún commit en ninguna rama lo menciona, ning
 último cambio en `recent-audit-card.tsx` / `activity-card.tsx` en develop es `8557865` (rebrand COU-344, previo
 al issue). Conclusión: se marcó en progreso y no se escribió una línea. Board corregido a `Todo` con
 autorización del humano; queda como candidato para después.
+L19: R3-001 era un **falso positivo**: en JavaScript el ancla `$` sin flag `m` sólo matchea al final del
+string y NO antes de un salto de línea final (eso es semántica de Python/PCRE/Java). Evidencia ejecutada:
+`node -e '/^(\d{6}|[0-9A-HJKMNP-TV-Z]{10})$/i.test("123456\n")'` → `false`, igual que con `"123456\r"` y con
+espacios al inicio. El revisor aplicó el modelo de otra regex engine. Consecuencia: **no se toca el guard de
+`api.ts`**; en cambio queda un test de regresión (`rejects a code with a trailing line terminator…`) que
+pinnea el contrato que el revisor puso en duda, para que ningún cambio futuro introduzca el flag `m` sin
+darse cuenta.
