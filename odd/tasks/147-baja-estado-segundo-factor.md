@@ -13,6 +13,7 @@ S2. «La baja pide contraseña actual y un código válido (TOTP o de recuperaci
 S3. «Confirmada la baja, la UI refleja el estado inmediatamente y menciona el email de aviso que envía el API.»
 S4. «Los errores (UA-USR-003 password incorrecta, UA-AUTH-013 código inválido) se muestran con copy i18n.»
 S5. «Tests de componente del flujo completo de baja y del rechazo por password incorrecta.»
+S6 (agregado, ver L12). «me gustaria mehorar la card de Autenticación de dos factores que queden mejor sivisadas las acciones de regenerar codigos y dar de baja»
 
 No-objetivos (del issue #147): forzar enrolamiento desde el panel admin; la pantalla de enrolamiento
 (espejo de #566).
@@ -26,6 +27,7 @@ No-objetivos (del issue #147): forzar enrolamiento desde el panel admin; la pant
 | T3 | S3 | Reflejo inmediato del estado tras la baja + aviso del email de desactivación | — (sin commit) |
 | T4 | S4 | Copys i18n es/en/pt del flujo de baja | — (sin commit) |
 | T5 | S5 | Tests de componente del flujo completo y del rechazo por contraseña | — (sin commit) |
+| T6 | S6 | Agrupar «regenerar códigos» y «dar de baja» en una sección de acciones propia de la card, con jerarquía visual y tono destructivo para la baja | — (sin commit) |
 
 ## Log
 
@@ -75,3 +77,15 @@ la UI, pero la función exportada no cumple al pie de la letra su contrato docum
 seguimiento aparte, junto con el mismo patrón en `two-factor-challenge-schema.ts`; no reabre esta review ni
 se corrige en este candidato.
 L11: Sin commits: pendiente la autorización explícita del humano para este diff exacto.
+L12: «revisemos que paso con el ticket del board ... #124 ... y después si, vamos con commit de los cambios del ticket #147, un detalle, me gustaria mehorar la card de Autenticación de dos factores que queden mejor sivisadas las acciones de regenerar codigos y dar de baja». Tres cosas: (a) auditoría de #124 — ver L13; (b) autorización explícita del commit de #147; (c) cambio de requerimiento que agrega S6/T6 a esta feature (la card es la superficie de #147, no amerita ticket aparte).
+L13: Commit de #147: `8bb681f` «feat(profile): turn off the second factor from the profile». Slice de 646 líneas autoradas (sobre el umbral de ~400): al publicar, decidir si va en un PR con ese commit o se separa en PRs encadenados.
+L14: #124 «Consumir auditoría real en tarjetas de usuarios»: **nunca se empezó**. Evidencia: `src/features/users/recent-audit-card.tsx:5` sigue con `AUDIT_ROWS` hardcodeado y `src/features/users/users-detail/activity-card.tsx:24` sigue mostrando `NO_VALUE` con «ver todo» deshabilitado; sin rama, sin PR (`gh pr list --search 124` vacío), sin commit en `git log`, sin `odd/tasks/124-*` y sin comentarios en el issue. El `In Progress` del board es un estado viejo, no trabajo en curso.
+L15: T6 ejecutado por `gentle-ai-worker` con superficies acotadas (card + test + 3 locales). Forma final:
+una `<section aria-labelledby="two-factor-actions-title">` con `border-t` y `<h4>` en mono/uppercase agrupa los
+dos bloques (test ids y labels intactos), cada acción con icono `aria-hidden` (`KeyRound` / `ShieldOff`) y
+`h-10 px-4`; la baja queda `variant="outline"` con `text-destructive` y `border-destructive/60`, hover
+destructivo. Los predicados de visibilidad salieron a `showRecoveryActions` / `showDisableAction` sin cambiar
+semántica. Test RED propio (`groups the recovery and disable actions…`) observado fallando antes del cambio y
+verde después. Verificación: `pnpm exec vitest run src/features/profile src/lib/i18n/parity.test.ts` 99 tests,
+Biome limpio, `tsc -b --noEmit` exit 0; y `make ci` completo exit 0 con 125 archivos / 1176 tests y coverage
+97.81 / 93.72 / 93.95.

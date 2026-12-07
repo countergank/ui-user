@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse, delay } from "msw";
 import { setupServer } from "msw/node";
@@ -886,5 +886,33 @@ describe("TwoFactorCard second factor disable", () => {
     expect(await screen.findByText(t("twoFactor.disable.passwordRequired"))).toBeInTheDocument();
     expect(screen.getByText(t("twoFactor.disable.codeRequired"))).toBeInTheDocument();
     expect(disableBody).toBeNull();
+  });
+});
+
+describe("TwoFactorCard second factor actions", () => {
+  it("groups the recovery and disable actions in one labelled section, with the disable in destructive tone", async () => {
+    server.use(
+      http.get(ME_URL, () =>
+        HttpResponse.json({
+          ...ME_RESPONSE,
+          twoFactorEnabled: true,
+          recoveryCodesRemaining: 5,
+        }),
+      ),
+    );
+    renderCard();
+
+    const actions = await screen.findByRole("region", { name: t("twoFactor.actions.title") });
+    const regenerate = within(actions).getByRole("button", {
+      name: t("twoFactor.recovery.regenerate"),
+    });
+    const disable = within(actions).getByRole("button", { name: t("twoFactor.disable.action") });
+
+    expect(regenerate).toBeInTheDocument();
+    expect(disable).toBeInTheDocument();
+    expect(disable.className).toContain("text-destructive");
+    expect(
+      within(actions).getByText(t("twoFactor.recovery.remaining", { count: 5 })),
+    ).toBeInTheDocument();
   });
 });

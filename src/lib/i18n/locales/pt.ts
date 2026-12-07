@@ -973,6 +973,7 @@ export const pt: {
         activate: "Confirmar código",
         activating: "Confirmando…",
         reenroll: "Começar de novo",
+        title: "Ações do segundo fator",
       },
       qrLabel: "QR code para escanear com seu app autenticador",
       qrHint: "Escaneie-o com seu app autenticador para adicionar a conta.",

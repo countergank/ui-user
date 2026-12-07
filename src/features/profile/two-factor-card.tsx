@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { TFunction } from "i18next";
-import { Check, Loader2, ShieldCheck, TriangleAlert } from "lucide-react";
+import { Check, KeyRound, Loader2, ShieldCheck, ShieldOff, TriangleAlert } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
@@ -122,6 +122,11 @@ export function TwoFactorCard() {
     enrollMutation.error === null || alreadyActive
       ? null
       : resolveApiErrorPresentation(enrollMutation.error);
+
+  const showRecoveryActions =
+    recoveryCodesRemaining !== null && (recoveryCodesRemaining > 0 || secondFactorActive);
+
+  const showDisableAction = secondFactorActive && !disableDone;
 
   const startEnrollment = () => {
     if (enrollMutation.isPending) {
@@ -485,42 +490,56 @@ export function TwoFactorCard() {
                 )}
               </>
             )}
-            {recoveryCodesRemaining !== null &&
-            (recoveryCodesRemaining > 0 || secondFactorActive) ? (
-              <div className="flex flex-col gap-2" data-testid="recovery-codes-status">
-                <p className="text-sm text-muted-foreground">
-                  {t("twoFactor.recovery.remaining", { count: recoveryCodesRemaining })}
-                </p>
-                <div>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="h-10 px-4"
-                    onClick={() => {
-                      setRegenerateOpen(true);
-                    }}
-                  >
-                    {t("twoFactor.recovery.regenerate")}
-                  </Button>
-                </div>
-              </div>
-            ) : null}
-            {secondFactorActive && !disableDone ? (
-              <div className="flex flex-col gap-2" data-testid="two-factor-disable">
-                <p className="text-sm text-muted-foreground">{t("twoFactor.disable.hint")}</p>
-                <div>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="h-10 px-4"
-                    onClick={() => {
-                      setDisableOpen(true);
-                    }}
-                  >
-                    {t("twoFactor.disable.action")}
-                  </Button>
-                </div>
-              </div>
+            {showRecoveryActions || showDisableAction ? (
+              <section
+                aria-labelledby="two-factor-actions-title"
+                className="flex flex-col gap-3 border-t border-panel-border pt-4"
+              >
+                <h4
+                  id="two-factor-actions-title"
+                  className="font-mono text-[0.65rem] uppercase tracking-[0.16em] text-muted-foreground"
+                >
+                  {t("twoFactor.actions.title")}
+                </h4>
+                {showRecoveryActions ? (
+                  <div className="flex flex-col gap-2" data-testid="recovery-codes-status">
+                    <p className="text-sm text-muted-foreground">
+                      {t("twoFactor.recovery.remaining", { count: recoveryCodesRemaining })}
+                    </p>
+                    <div>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="h-10 px-4"
+                        onClick={() => {
+                          setRegenerateOpen(true);
+                        }}
+                      >
+                        <KeyRound aria-hidden="true" />
+                        {t("twoFactor.recovery.regenerate")}
+                      </Button>
+                    </div>
+                  </div>
+                ) : null}
+                {showDisableAction ? (
+                  <div className="flex flex-col gap-2" data-testid="two-factor-disable">
+                    <p className="text-sm text-muted-foreground">{t("twoFactor.disable.hint")}</p>
+                    <div>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="h-10 border-destructive/60 px-4 text-destructive hover:border-destructive hover:bg-destructive/10 hover:text-destructive"
+                        onClick={() => {
+                          setDisableOpen(true);
+                        }}
+                      >
+                        <ShieldOff aria-hidden="true" />
+                        {t("twoFactor.disable.action")}
+                      </Button>
+                    </div>
+                  </div>
+                ) : null}
+              </section>
             ) : null}
           </>
         )}

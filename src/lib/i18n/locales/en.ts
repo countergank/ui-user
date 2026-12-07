@@ -950,6 +950,7 @@ export const en = {
         activate: "Confirm code",
         activating: "Confirming…",
         reenroll: "Start over",
+        title: "Second factor actions",
       },
       qrLabel: "QR code to scan with your authenticator app",
       qrHint: "Scan it with your authenticator app to add the account.",
