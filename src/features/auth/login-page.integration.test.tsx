@@ -422,6 +422,25 @@ describe("login page — two-factor challenge", () => {
     expect(sessionStore.getState().status).toBe("anonymous");
   });
 
+  it("shows the email-code rejection instead of the stale invalid-code error", async () => {
+    server.use(
+      http.post(LOGIN_URL, () => pendingChallenge()),
+      http.post(CHALLENGE_URL, () => apiFailure(401, "UA-AUTH-013")),
+      http.post(EMAIL_CODE_URL, () => apiFailure(400, "UA-AUTH-012")),
+    );
+
+    renderPage();
+    await submitCredentials();
+    await submitChallengeCode("000000");
+    expect(await screen.findByRole("alert")).toHaveTextContent(tCommon("error.ua.UA-AUTH-013"));
+
+    await requestEmailCode();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(tCommon("error.ua.UA-AUTH-012"));
+    expect(screen.getByLabelText(tAuth("challenge.fields.code"))).toBeEnabled();
+    expect(sessionStore.getState().status).toBe("anonymous");
+  });
+
   it("returns to the login when the email request finds the challenge expired after a bad code", async () => {
     server.use(
       http.post(LOGIN_URL, () => pendingChallenge()),

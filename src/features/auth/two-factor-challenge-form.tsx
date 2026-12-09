@@ -42,6 +42,8 @@ function isThrottledResend(error: Error | null): boolean {
   return error instanceof AppError && error.code === "UA-COM-005";
 }
 
+type ChallengeAction = "verify" | "requestEmailCode";
+
 export function TwoFactorChallengeForm({
   challengeToken,
   destination,
@@ -62,24 +64,25 @@ export function TwoFactorChallengeForm({
   const emailCodeMutation = useRequestTwoFactorEmailCode();
   const countdown = useResendCountdown();
   const [emailCodeSent, setEmailCodeSent] = useState(false);
+  const [latestAction, setLatestAction] = useState<ChallengeAction | null>(null);
 
   const verifyError = verifyMutation.error;
   const emailCodeError = emailCodeMutation.error;
   const challengeExpired = isExpiredChallenge(verifyError) || isExpiredChallenge(emailCodeError);
   const resendThrottled = isThrottledResend(emailCodeError);
+  const actionError = latestAction === "requestEmailCode" ? emailCodeError : verifyError;
   const visibleError =
-    verifyError !== null && !isExpiredChallenge(verifyError)
-      ? verifyError
-      : emailCodeError !== null && !isExpiredChallenge(emailCodeError) && !resendThrottled
-        ? emailCodeError
-        : null;
+    actionError !== null && !isExpiredChallenge(actionError) && !isThrottledResend(actionError)
+      ? actionError
+      : null;
   const errorMessage =
     visibleError === null ? null : tCommon(resolveApiErrorPresentation(visibleError).messageKey);
-  const emailNotice = resendThrottled
-    ? t("challenge.emailWait")
-    : emailCodeSent
-      ? t("challenge.emailSent")
-      : null;
+  const emailNotice =
+    resendThrottled && countdown.seconds > 0
+      ? t("challenge.emailWait")
+      : emailCodeError === null && emailCodeSent
+        ? t("challenge.emailSent")
+        : null;
 
   const alertRef = useRef<HTMLDivElement>(null);
 
@@ -96,6 +99,7 @@ export function TwoFactorChallengeForm({
   }, [errorMessage]);
 
   const onSubmit = form.handleSubmit((values) => {
+    setLatestAction("verify");
     verifyMutation.mutate(
       { challengeToken, code: values.code },
       {
@@ -107,6 +111,7 @@ export function TwoFactorChallengeForm({
   });
 
   const onRequestEmailCode = () => {
+    setLatestAction("requestEmailCode");
     emailCodeMutation.mutate(challengeToken, {
       onSuccess: () => {
         setEmailCodeSent(true);
