@@ -22,6 +22,7 @@ import { resolveApiErrorPresentation } from "@/lib/errors/resolve";
 import { useRequestTwoFactorEmailCode } from "./hooks/use-request-two-factor-email-code";
 import { useResendCountdown } from "./hooks/use-resend-countdown";
 import { useVerifyTwoFactorChallenge } from "./hooks/use-verify-two-factor-challenge";
+import { challengeNoticeKey } from "./two-factor-challenge-notice";
 import {
   type TwoFactorChallengeValues,
   createTwoFactorChallengeSchema,
@@ -77,10 +78,16 @@ export function TwoFactorChallengeForm({
       : null;
   const errorMessage =
     visibleError === null ? null : tCommon(resolveApiErrorPresentation(visibleError).messageKey);
+  const noticeKey = challengeNoticeKey({
+    throttled: resendThrottled,
+    secondsLeft: countdown.seconds,
+    sent: emailCodeSent,
+    emailError: emailCodeError,
+  });
   const emailNotice =
-    resendThrottled && countdown.seconds > 0
+    noticeKey === "emailWait"
       ? t("challenge.emailWait")
-      : emailCodeError === null && emailCodeSent
+      : noticeKey === "emailSent"
         ? t("challenge.emailSent")
         : null;
 
