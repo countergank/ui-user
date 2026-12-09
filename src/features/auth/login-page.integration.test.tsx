@@ -18,6 +18,7 @@ const tCommon = i18n.getFixedT(null, "common");
 
 const LOGIN_URL = "https://test.invalid/auth/login";
 const CHALLENGE_URL = "https://test.invalid/auth/2fa/challenge";
+const EMAIL_CODE_URL = "https://test.invalid/auth/2fa/email-code";
 
 const AUTH = {
   user: {
@@ -169,6 +170,17 @@ describe("login page — two-factor challenge", () => {
     const user = userEvent.setup();
     await user.type(await screen.findByLabelText(tAuth("challenge.fields.code")), code);
     await user.click(screen.getByRole("button", { name: tAuth("challenge.submit") }));
+  }
+
+  async function requestEmailCode(name = tAuth("challenge.emailLink")) {
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name }));
+  }
+
+  function resendName() {
+    return new RegExp(
+      `^${tAuth("challenge.emailResendIn", { seconds: 60 }).replace("60", "\\d+")}$`,
+    );
   }
 
   it("completes the session through the challenge step", async () => {
@@ -327,6 +339,152 @@ describe("login page — two-factor challenge", () => {
     expect(alert).not.toHaveTextContent("HTTP_ERROR");
     expect(screen.getByLabelText(tAuth("challenge.fields.code"))).toBeEnabled();
     expect(screen.getByRole("button", { name: tAuth("challenge.submit") })).toBeEnabled();
+    expect(sessionStore.getState().status).toBe("anonymous");
+  });
+
+  it("requests the emailed fallback code for the pending challenge", async () => {
+    let received: unknown = null;
+    server.use(
+      http.post(LOGIN_URL, () => pendingChallenge()),
+      http.post(EMAIL_CODE_URL, async ({ request }) => {
+        received = await request.json();
+        return HttpResponse.json({ message: "Code sent" });
+      }),
+    );
+
+    renderPage();
+    await submitCredentials();
+    await requestEmailCode();
+
+    expect(await screen.findByText(tAuth("challenge.emailSent"))).toBeInTheDocument();
+    expect(received).toEqual({ challengeToken: "tok-1" });
+    expect(screen.getByLabelText(tAuth("challenge.fields.code"))).toBeEnabled();
+  });
+
+  it("keeps the 60 s resend countdown visible and the resend disabled", async () => {
+    server.use(
+      http.post(LOGIN_URL, () => pendingChallenge()),
+      http.post(EMAIL_CODE_URL, () => HttpResponse.json({ message: "Code sent" })),
+    );
+
+    renderPage();
+    await submitCredentials();
+    await requestEmailCode();
+
+    const resend = await screen.findByRole("button", { name: resendName() });
+    expect(resend).toBeDisabled();
+    expect(screen.getByLabelText(tAuth("challenge.fields.code"))).toBeEnabled();
+  });
+
+  it("shows the wait state on a throttled resend and keeps the challenge usable", async () => {
+    let emailCodeCalls = 0;
+    server.use(
+      http.post(LOGIN_URL, () => pendingChallenge()),
+      http.post(EMAIL_CODE_URL, () => {
+        emailCodeCalls += 1;
+        return apiFailure(400, "UA-COM-005");
+      }),
+      http.post(CHALLENGE_URL, () => HttpResponse.json(AUTH)),
+    );
+
+    renderPage();
+    await submitCredentials();
+    await requestEmailCode();
+
+    expect(await screen.findByText(tAuth("challenge.emailWait"))).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: resendName() })).toBeDisabled();
+    expect(emailCodeCalls).toBe(1);
+
+    await submitChallengeCode("482913");
+
+    await waitFor(() => {
+      expect(sessionStore.getState().status).toBe("authenticated");
+    });
+  });
+
+  it("shows the challenge error that arrives after a throttled resend", async () => {
+    server.use(
+      http.post(LOGIN_URL, () => pendingChallenge()),
+      http.post(EMAIL_CODE_URL, () => apiFailure(400, "UA-COM-005")),
+      http.post(CHALLENGE_URL, () => apiFailure(401, "UA-AUTH-013")),
+    );
+
+    renderPage();
+    await submitCredentials();
+    await requestEmailCode();
+    await screen.findByText(tAuth("challenge.emailWait"));
+
+    await submitChallengeCode("000000");
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(tCommon("error.ua.UA-AUTH-013"));
+    expect(screen.getByLabelText(tAuth("challenge.fields.code"))).toBeEnabled();
+    expect(sessionStore.getState().status).toBe("anonymous");
+  });
+
+  it("returns to the login when the email request finds the challenge expired after a bad code", async () => {
+    server.use(
+      http.post(LOGIN_URL, () => pendingChallenge()),
+      http.post(CHALLENGE_URL, () => apiFailure(401, "UA-AUTH-013")),
+      http.post(EMAIL_CODE_URL, () => apiFailure(401, "UA-AUTH-014")),
+    );
+
+    renderPage();
+    await submitCredentials();
+    await submitChallengeCode("000000");
+    await screen.findByRole("alert");
+
+    await requestEmailCode();
+
+    expect(await screen.findByText(tAuth("challenge.expiredNotice"))).toBeInTheDocument();
+    expect(screen.queryByLabelText(tAuth("challenge.fields.code"))).not.toBeInTheDocument();
+    expect(sessionStore.getState().status).toBe("anonymous");
+  });
+
+  it("completes the session with the emailed 6-digit code in the same input", async () => {
+    server.use(
+      http.post(LOGIN_URL, () => pendingChallenge()),
+      http.post(EMAIL_CODE_URL, () => HttpResponse.json({ message: "Code sent" })),
+      http.post(CHALLENGE_URL, () => HttpResponse.json(AUTH)),
+    );
+
+    renderRoutedPage("/login?redirect=/app/users");
+    await submitCredentials();
+    await requestEmailCode();
+    await screen.findByText(tAuth("challenge.emailSent"));
+    await submitChallengeCode("482913");
+
+    expect(await screen.findByTestId("location")).toHaveTextContent(/^\/app\/users$/);
+    expect(sessionStore.getState().status).toBe("authenticated");
+  });
+
+  it("shows the not-enrolled copy from the UA mapping when the factor was disabled", async () => {
+    server.use(
+      http.post(LOGIN_URL, () => pendingChallenge()),
+      http.post(EMAIL_CODE_URL, () => apiFailure(400, "UA-AUTH-012")),
+    );
+
+    renderPage();
+    await submitCredentials();
+    await requestEmailCode();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(tCommon("error.ua.UA-AUTH-012"));
+    expect(screen.getByLabelText(tAuth("challenge.fields.code"))).toBeEnabled();
+    expect(sessionStore.getState().status).toBe("anonymous");
+  });
+
+  it("returns to the login screen when the challenge expired before the email request", async () => {
+    server.use(
+      http.post(LOGIN_URL, () => pendingChallenge()),
+      http.post(EMAIL_CODE_URL, () => apiFailure(401, "UA-AUTH-014")),
+    );
+
+    renderPage();
+    await submitCredentials();
+    await requestEmailCode();
+
+    expect(await screen.findByText(tAuth("challenge.expiredNotice"))).toBeInTheDocument();
+    expect(screen.queryByLabelText(tAuth("challenge.fields.code"))).not.toBeInTheDocument();
     expect(sessionStore.getState().status).toBe("anonymous");
   });
 });

@@ -3,7 +3,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AppError } from "@/lib/errors";
 import { httpClient } from "@/lib/session/session";
 
-import { confirmEmailChange, revertEmailChange, verifyTwoFactorChallenge } from "./api";
+import {
+  confirmEmailChange,
+  requestTwoFactorEmailCode,
+  revertEmailChange,
+  verifyTwoFactorChallenge,
+} from "./api";
 
 const requestSpy = vi.spyOn(httpClient, "request");
 
@@ -52,6 +57,23 @@ describe("verifyTwoFactorChallenge", () => {
     expect(error).toBeInstanceOf(AppError);
     expect((error as AppError).code).toBe("UA-AUTH-013");
     expect(requestSpy).not.toHaveBeenCalled();
+  });
+});
+
+describe("requestTwoFactorEmailCode", () => {
+  it("posts the challenge token on /auth/2fa/email-code and resolves with the confirmation", async () => {
+    requestSpy.mockResolvedValue({ message: "Code sent" });
+
+    await requestTwoFactorEmailCode("tok-1");
+
+    expect(requestSpy).toHaveBeenCalledTimes(1);
+    const [path, options] = requestSpy.mock.calls[0] as [
+      string,
+      { method?: string; body?: unknown },
+    ];
+    expect(path).toBe("/auth/2fa/email-code");
+    expect(options.method).toBe("POST");
+    expect(options.body).toEqual({ challengeToken: "tok-1" });
   });
 });
 

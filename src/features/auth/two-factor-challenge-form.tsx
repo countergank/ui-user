@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2 } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
@@ -19,6 +19,8 @@ import { Input } from "@/components/ui/input";
 import { AppError } from "@/lib/errors";
 import { resolveApiErrorPresentation } from "@/lib/errors/resolve";
 
+import { useRequestTwoFactorEmailCode } from "./hooks/use-request-two-factor-email-code";
+import { useResendCountdown } from "./hooks/use-resend-countdown";
 import { useVerifyTwoFactorChallenge } from "./hooks/use-verify-two-factor-challenge";
 import {
   type TwoFactorChallengeValues,
@@ -30,6 +32,14 @@ export interface TwoFactorChallengeFormProps {
   destination: string;
   onChallengeExpired: () => void;
   onBackToLogin: () => void;
+}
+
+function isExpiredChallenge(error: Error | null): boolean {
+  return error instanceof AppError && error.code === "UA-AUTH-014";
+}
+
+function isThrottledResend(error: Error | null): boolean {
+  return error instanceof AppError && error.code === "UA-COM-005";
 }
 
 export function TwoFactorChallengeForm({
@@ -49,11 +59,26 @@ export function TwoFactorChallengeForm({
 
   const navigate = useNavigate();
   const verifyMutation = useVerifyTwoFactorChallenge();
-  const challengeExpired =
-    verifyMutation.error instanceof AppError && verifyMutation.error.code === "UA-AUTH-014";
+  const emailCodeMutation = useRequestTwoFactorEmailCode();
+  const countdown = useResendCountdown();
+  const [emailCodeSent, setEmailCodeSent] = useState(false);
+
+  const verifyError = verifyMutation.error;
+  const emailCodeError = emailCodeMutation.error;
+  const challengeExpired = isExpiredChallenge(verifyError) || isExpiredChallenge(emailCodeError);
+  const resendThrottled = isThrottledResend(emailCodeError);
+  const visibleError =
+    verifyError !== null && !isExpiredChallenge(verifyError)
+      ? verifyError
+      : emailCodeError !== null && !isExpiredChallenge(emailCodeError) && !resendThrottled
+        ? emailCodeError
+        : null;
   const errorMessage =
-    verifyMutation.isError && !challengeExpired
-      ? tCommon(resolveApiErrorPresentation(verifyMutation.error).messageKey)
+    visibleError === null ? null : tCommon(resolveApiErrorPresentation(visibleError).messageKey);
+  const emailNotice = resendThrottled
+    ? t("challenge.emailWait")
+    : emailCodeSent
+      ? t("challenge.emailSent")
       : null;
 
   const alertRef = useRef<HTMLDivElement>(null);
@@ -80,6 +105,20 @@ export function TwoFactorChallengeForm({
       },
     );
   });
+
+  const onRequestEmailCode = () => {
+    emailCodeMutation.mutate(challengeToken, {
+      onSuccess: () => {
+        setEmailCodeSent(true);
+        countdown.start();
+      },
+      onError: (error) => {
+        if (isThrottledResend(error)) {
+          countdown.retryAfterThrottle();
+        }
+      },
+    });
+  };
 
   return (
     <Form {...form}>
@@ -127,6 +166,28 @@ export function TwoFactorChallengeForm({
           ) : null}
           {t("challenge.submit")}
         </Button>
+
+        <Button
+          type="button"
+          variant="link"
+          className="w-full"
+          disabled={emailCodeMutation.isPending || countdown.seconds > 0}
+          aria-busy={emailCodeMutation.isPending}
+          onClick={onRequestEmailCode}
+        >
+          {emailCodeMutation.isPending ? (
+            <Loader2 className="animate-spin" aria-hidden="true" />
+          ) : null}
+          {countdown.seconds > 0
+            ? t("challenge.emailResendIn", { seconds: countdown.seconds })
+            : emailCodeSent
+              ? t("challenge.emailResend")
+              : t("challenge.emailLink")}
+        </Button>
+
+        {emailNotice !== null ? (
+          <output className="block text-xs text-muted-foreground">{emailNotice}</output>
+        ) : null}
 
         <Button
           type="button"
