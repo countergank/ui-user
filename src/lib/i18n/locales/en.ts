@@ -344,6 +344,11 @@ export const en = {
       },
       codeHint:
         "The code refreshes every 30 seconds. The challenge expires after 5 minutes. You can also use a 10-character recovery code.",
+      emailLink: "I don't have my device",
+      emailSent: "We sent a 6-digit code to your email. Enter it in the field above.",
+      emailResend: "Send the code by email again",
+      emailResendIn: "Send again in {{seconds}} s",
+      emailWait: "The server is not accepting another send yet. Try again in a few seconds.",
       submit: "Verify and sign in",
       backToLogin: "Back to sign in",
       backConfirm: "Go back? The code you typed will be lost.",

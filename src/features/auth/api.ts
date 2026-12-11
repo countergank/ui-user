@@ -57,6 +57,26 @@ export async function verifyTwoFactorChallenge(
   });
 }
 
+export interface TwoFactorEmailCodeSent {
+  message: string;
+}
+
+/**
+ * Requests the emailed 6-digit fallback code for a pending second-factor challenge.
+ *
+ * @param challengeToken - the pending challenge token POST /auth/login returned; an
+ * expired or unknown token fails with `UA-AUTH-014`, a disabled factor with
+ * `UA-AUTH-012`, and a resend inside the 60 s window with `UA-COM-005`.
+ * @returns The API confirmation message; the challenge screen renders its own
+ * localized copy instead of the server string.
+ */
+export function requestTwoFactorEmailCode(challengeToken: string): Promise<TwoFactorEmailCodeSent> {
+  return httpClient.request<TwoFactorEmailCodeSent>("/auth/2fa/email-code", {
+    method: "POST",
+    body: { challengeToken },
+  });
+}
+
 export function requestPasswordReset(email: string): Promise<unknown> {
   return httpClient.request<unknown>("/auth/forgot-password", {
     method: "POST",

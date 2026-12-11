@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2 } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
@@ -19,7 +19,10 @@ import { Input } from "@/components/ui/input";
 import { AppError } from "@/lib/errors";
 import { resolveApiErrorPresentation } from "@/lib/errors/resolve";
 
+import { useRequestTwoFactorEmailCode } from "./hooks/use-request-two-factor-email-code";
+import { useResendCountdown } from "./hooks/use-resend-countdown";
 import { useVerifyTwoFactorChallenge } from "./hooks/use-verify-two-factor-challenge";
+import { challengeNoticeKey } from "./two-factor-challenge-notice";
 import {
   type TwoFactorChallengeValues,
   createTwoFactorChallengeSchema,
@@ -31,6 +34,16 @@ export interface TwoFactorChallengeFormProps {
   onChallengeExpired: () => void;
   onBackToLogin: () => void;
 }
+
+function isExpiredChallenge(error: Error | null): boolean {
+  return error instanceof AppError && error.code === "UA-AUTH-014";
+}
+
+function isThrottledResend(error: Error | null): boolean {
+  return error instanceof AppError && error.code === "UA-COM-005";
+}
+
+type ChallengeAction = "verify" | "requestEmailCode";
 
 export function TwoFactorChallengeForm({
   challengeToken,
@@ -49,12 +62,34 @@ export function TwoFactorChallengeForm({
 
   const navigate = useNavigate();
   const verifyMutation = useVerifyTwoFactorChallenge();
-  const challengeExpired =
-    verifyMutation.error instanceof AppError && verifyMutation.error.code === "UA-AUTH-014";
-  const errorMessage =
-    verifyMutation.isError && !challengeExpired
-      ? tCommon(resolveApiErrorPresentation(verifyMutation.error).messageKey)
+  const emailCodeMutation = useRequestTwoFactorEmailCode();
+  const countdown = useResendCountdown();
+  const [emailCodeSent, setEmailCodeSent] = useState(false);
+  const [latestAction, setLatestAction] = useState<ChallengeAction | null>(null);
+
+  const verifyError = verifyMutation.error;
+  const emailCodeError = emailCodeMutation.error;
+  const challengeExpired = isExpiredChallenge(verifyError) || isExpiredChallenge(emailCodeError);
+  const resendThrottled = isThrottledResend(emailCodeError);
+  const actionError = latestAction === "requestEmailCode" ? emailCodeError : verifyError;
+  const visibleError =
+    actionError !== null && !isExpiredChallenge(actionError) && !isThrottledResend(actionError)
+      ? actionError
       : null;
+  const errorMessage =
+    visibleError === null ? null : tCommon(resolveApiErrorPresentation(visibleError).messageKey);
+  const noticeKey = challengeNoticeKey({
+    throttled: resendThrottled,
+    secondsLeft: countdown.seconds,
+    sent: emailCodeSent,
+    emailError: emailCodeError,
+  });
+  const emailNotice =
+    noticeKey === "emailWait"
+      ? t("challenge.emailWait")
+      : noticeKey === "emailSent"
+        ? t("challenge.emailSent")
+        : null;
 
   const alertRef = useRef<HTMLDivElement>(null);
 
@@ -71,6 +106,7 @@ export function TwoFactorChallengeForm({
   }, [errorMessage]);
 
   const onSubmit = form.handleSubmit((values) => {
+    setLatestAction("verify");
     verifyMutation.mutate(
       { challengeToken, code: values.code },
       {
@@ -80,6 +116,21 @@ export function TwoFactorChallengeForm({
       },
     );
   });
+
+  const onRequestEmailCode = () => {
+    setLatestAction("requestEmailCode");
+    emailCodeMutation.mutate(challengeToken, {
+      onSuccess: () => {
+        setEmailCodeSent(true);
+        countdown.start();
+      },
+      onError: (error) => {
+        if (isThrottledResend(error)) {
+          countdown.retryAfterThrottle();
+        }
+      },
+    });
+  };
 
   return (
     <Form {...form}>
@@ -127,6 +178,28 @@ export function TwoFactorChallengeForm({
           ) : null}
           {t("challenge.submit")}
         </Button>
+
+        <Button
+          type="button"
+          variant="link"
+          className="w-full"
+          disabled={emailCodeMutation.isPending || countdown.seconds > 0}
+          aria-busy={emailCodeMutation.isPending}
+          onClick={onRequestEmailCode}
+        >
+          {emailCodeMutation.isPending ? (
+            <Loader2 className="animate-spin" aria-hidden="true" />
+          ) : null}
+          {countdown.seconds > 0
+            ? t("challenge.emailResendIn", { seconds: countdown.seconds })
+            : emailCodeSent
+              ? t("challenge.emailResend")
+              : t("challenge.emailLink")}
+        </Button>
+
+        {emailNotice !== null ? (
+          <output className="block text-xs text-muted-foreground">{emailNotice}</output>
+        ) : null}
 
         <Button
           type="button"

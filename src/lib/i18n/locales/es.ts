@@ -365,6 +365,11 @@ export const es: {
       },
       codeHint:
         "El código se renueva cada 30 segundos. El challenge expira a los 5 minutos. También podés usar un código de recuperación de 10 caracteres.",
+      emailLink: "No tengo mi dispositivo",
+      emailSent: "Te enviamos un código de 6 dígitos a tu email. Ingresalo en el campo de arriba.",
+      emailResend: "Enviar el código por email de nuevo",
+      emailResendIn: "Enviar de nuevo en {{seconds}} s",
+      emailWait: "El servidor todavía no acepta otro envío. Probá de nuevo en unos segundos.",
       submit: "Verificar e iniciar sesión",
       backToLogin: "Volver al inicio de sesión",
       backConfirm: "¿Volver? El código que escribiste se va a perder.",
