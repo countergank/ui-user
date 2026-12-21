@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 
 import type { UserDTO } from "../types";
 import { FieldRow, SectionCard } from "./detail-section";
+import { isSecondFactorActive } from "./format";
 
 export function AccountStatusCard({ user }: { user: UserDTO }) {
   const { t } = useTranslation("users");
@@ -14,10 +15,9 @@ export function AccountStatusCard({ user }: { user: UserDTO }) {
   const passwordReset = user.hasPendingPasswordReset
     ? t("detail.accountStatus.yes")
     : t("detail.accountStatus.no");
-  const secondFactor =
-    user.twoFactorEnabled === true
-      ? t("detail.accountStatus.secondFactorActive")
-      : t("detail.accountStatus.secondFactorInactive");
+  const secondFactor = isSecondFactorActive(user)
+    ? t("detail.accountStatus.secondFactorActive")
+    : t("detail.accountStatus.secondFactorInactive");
 
   return (
     <SectionCard title={t("detail.accountStatus.title")}>

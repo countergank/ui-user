@@ -1,3 +1,5 @@
+import type { UserDTO } from "../types";
+
 export const NO_VALUE = "—";
 
 export function formatDate(value: string, language: string): string {
@@ -38,6 +40,18 @@ export function formatRelative(value: string, language: string): string {
   }
 
   return relative.format(-Math.round(hours / 24), "day");
+}
+
+/**
+ * Single owner of the second-factor policy: `twoFactorEnabled` is optional in the contract, so an
+ * absent or false value counts as inactive, which keeps the admin action closed whenever the
+ * console cannot prove the factor exists.
+ *
+ * @param user - any payload carrying the optional flag.
+ * @returns Whether the second factor is active for this user.
+ */
+export function isSecondFactorActive(user: Pick<UserDTO, "twoFactorEnabled">): boolean {
+  return user.twoFactorEnabled === true;
 }
 
 export function initialsOf(name: string, lastName: string): string {

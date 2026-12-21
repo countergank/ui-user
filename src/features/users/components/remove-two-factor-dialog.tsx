@@ -35,7 +35,7 @@ interface RemoveTwoFactorDialogProps {
 
 /**
  * @param user - the targeted user, or `null` while nothing is targeted; the copy interpolates
- * the user's full name.
+ * the user's full name, and no content is mounted without one.
  * @returns The administrative second-factor removal (155 S2, S3): explains that the TOTP secret
  * and the recovery codes are erased and that the API mails the affected user a notice, demands
  * the acting administrator's own password, and keeps a rejected attempt in the dialog with its
@@ -43,6 +43,25 @@ interface RemoveTwoFactorDialogProps {
  * enrollment.
  */
 export function RemoveTwoFactorDialog({ user, open, onOpenChange }: RemoveTwoFactorDialogProps) {
+  if (user === null) {
+    return null;
+  }
+
+  return <RemoveTwoFactorContent user={user} open={open} onOpenChange={onOpenChange} />;
+}
+
+interface RemoveTwoFactorContentProps {
+  user: UserDTO;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}
+
+/**
+ * @returns The dialog body, which owns two intentionally different closes: `dismiss`, the
+ * user-initiated path, refuses to close while the DELETE is in flight and clears the typed
+ * password, while `closeAfterRemoval` runs once the mutation settled and only closes.
+ */
+function RemoveTwoFactorContent({ user, open, onOpenChange }: RemoveTwoFactorContentProps) {
   const { t } = useTranslation("users");
   const { t: tCommon } = useTranslation();
   const remove = useResetUserTwoFactor();
@@ -73,7 +92,12 @@ export function RemoveTwoFactorDialog({ user, open, onOpenChange }: RemoveTwoFac
     return tCommon(resolveApiErrorPresentation(error).messageKey);
   };
 
-  const changeOpen = (next: boolean) => {
+  const closeAfterRemoval = () => {
+    setPassword("");
+    onOpenChange(false);
+  };
+
+  const dismiss = (next: boolean) => {
     if (!next) {
       if (remove.isPending) {
         return;
@@ -85,7 +109,7 @@ export function RemoveTwoFactorDialog({ user, open, onOpenChange }: RemoveTwoFac
   };
 
   const confirm = () => {
-    if (user === null || password === "" || remove.isPending) {
+    if (password === "" || remove.isPending) {
       return;
     }
 
@@ -94,8 +118,7 @@ export function RemoveTwoFactorDialog({ user, open, onOpenChange }: RemoveTwoFac
       {
         onSuccess: () => {
           toast.success(t("twoFactorReset.success", { name: `${user.name} ${user.lastName}` }));
-          setPassword("");
-          onOpenChange(false);
+          closeAfterRemoval();
         },
       },
     );
@@ -104,14 +127,12 @@ export function RemoveTwoFactorDialog({ user, open, onOpenChange }: RemoveTwoFac
   const errorMessage = remove.error === null ? null : describeError(remove.error);
 
   return (
-    <Dialog open={open && user !== null} onOpenChange={changeOpen}>
+    <Dialog open={open} onOpenChange={dismiss}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{t("twoFactorReset.title")}</DialogTitle>
           <DialogDescription>
-            {user === null
-              ? null
-              : t("twoFactorReset.description", { name: `${user.name} ${user.lastName}` })}
+            {t("twoFactorReset.description", { name: `${user.name} ${user.lastName}` })}
           </DialogDescription>
         </DialogHeader>
         <form
@@ -156,7 +177,7 @@ export function RemoveTwoFactorDialog({ user, open, onOpenChange }: RemoveTwoFac
               variant="outline"
               disabled={remove.isPending}
               onClick={() => {
-                changeOpen(false);
+                dismiss(false);
               }}
             >
               {t("twoFactorReset.cancel")}

@@ -17,6 +17,7 @@ import { UnlockConfirmDialog } from "../components/unlock-confirm-dialog";
 import type { UserDTO } from "../types";
 import { isLocked } from "../users-columns";
 import { SectionCard } from "./detail-section";
+import { isSecondFactorActive } from "./format";
 
 const REASON_ID = "remove-two-factor-reason";
 
@@ -51,7 +52,7 @@ export function AdminActionsCard({ user }: AdminActionsCardProps) {
 
   if (blocksSelf) {
     secondFactorBlockedReason = t("twoFactorReset.selfBlocked");
-  } else if (user.twoFactorEnabled !== true) {
+  } else if (!isSecondFactorActive(user)) {
     secondFactorBlockedReason = t("twoFactorReset.notActive");
   }
 

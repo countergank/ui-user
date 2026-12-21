@@ -324,4 +324,44 @@ describe("user detail — full removal flow (155 S2, S4, S8)", () => {
     );
     expect(removeRow()).toBeDisabled();
   });
+
+  it("reconciles the detail state when the DELETE fails on the network after the server applied it", async () => {
+    let removed = false;
+    server.use(
+      http.get(USER_URL, () => HttpResponse.json({ ...USER, twoFactorEnabled: !removed })),
+      http.delete(RESET_TWO_FACTOR_URL, () => {
+        removed = true;
+
+        return HttpResponse.error();
+      }),
+    );
+    const user = userEvent.setup();
+    renderPage();
+
+    await screen.findByText("Ada Lovelace");
+    await user.click(removeRow());
+    const dialog = screen.getByRole("dialog");
+    await user.type(
+      within(dialog).getByLabelText(tUsers("twoFactorReset.passwordLabel")),
+      "S3cret!",
+    );
+    await user.click(
+      within(dialog).getByRole("button", { name: tUsers("twoFactorReset.confirm") }),
+    );
+
+    expect(await screen.findByText(tUsers("twoFactorReset.errors.network"))).toBeVisible();
+    await waitFor(() => {
+      expect(secondFactorRow()).toHaveTextContent(
+        tUsers("detail.accountStatus.secondFactorInactive"),
+      );
+    });
+    await user.click(
+      within(screen.getByRole("dialog")).getByRole("button", {
+        name: tUsers("twoFactorReset.cancel"),
+      }),
+    );
+    await waitFor(() => {
+      expect(removeRow()).toBeDisabled();
+    });
+  });
 });
