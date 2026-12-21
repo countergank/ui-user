@@ -18,11 +18,11 @@ Source: criterios de aceptación del issue, citados literalmente.
 
 ## Tasks
 
-- **T1** — S1 · `src/features/users/types.ts` (userSchema parsea `twoFactorEnabled`), `src/features/users/users-detail/account-status-card.tsx` · commit: — (sin autorizar)
-- **T2** — S2, S3, S5 · `src/features/authorization/permissions.ts` (`user:two-factor-reset`), `users-detail/admin-actions-card.tsx`, `components/remove-two-factor-dialog.tsx`, `hooks/use-reset-user-two-factor.ts` · commit: — (sin autorizar)
-- **T3** — S4, S6 · `src/features/users/api.ts` (`resetUserTwoFactor`), `hooks/use-reset-user-two-factor.ts` (semilla del detalle), `components/remove-two-factor-dialog.tsx` (copy de error y aviso del email) · commit: — (sin autorizar)
-- **T4** — S7 · `src/lib/i18n/locales/es.ts`, `en.ts`, `pt.ts` · commit: — (sin autorizar)
-- **T5** — S8 · `remove-two-factor-dialog.integration.test.tsx` (13 tests), `users-detail-two-factor.integration.test.tsx` (8 tests) · commit: — (sin autorizar)
+- **T1** — S1 · `src/features/users/types.ts` (userSchema parsea `twoFactorEnabled`), `src/features/users/users-detail/account-status-card.tsx` · commit: 4ff47b4
+- **T2** — S2, S3, S5 · `src/features/authorization/permissions.ts` (`user:two-factor-reset`), `users-detail/admin-actions-card.tsx`, `components/remove-two-factor-dialog.tsx`, `hooks/use-reset-user-two-factor.ts` · commit: 4ff47b4
+- **T3** — S4, S6 · `src/features/users/api.ts` (`resetUserTwoFactor`), `hooks/use-reset-user-two-factor.ts` (semilla del detalle), `components/remove-two-factor-dialog.tsx` (copy de error y aviso del email) · commit: 4ff47b4
+- **T4** — S7 · `src/lib/i18n/locales/es.ts`, `en.ts`, `pt.ts` · commit: 4ff47b4
+- **T5** — S8 · `remove-two-factor-dialog.integration.test.tsx` (13 tests), `users-detail-two-factor.integration.test.tsx` (8 tests) · commit: 4ff47b4
 
 ## Log
 
@@ -42,3 +42,4 @@ Source: criterios de aceptación del issue, citados literalmente.
 - **L14** — A pedido del humano se resolvieron los 4 advisory de L13: el test de doble envío ahora usa un `DELETE` demorado y verifica el botón deshabilitado en vuelo, se quitó la semilla de caché muerta, se unificó la clave `twoFactorReset.notActive` (se eliminó `errors.notActive` en es/en/pt) y L7 aclara el conteo. Gate `make ci` exit 0.
 - **L15** — Tercer linaje `review-bb039a9db03a03c3` (tier high, mismos 4 lentes): el primer intento falló por generación del transporte (`nan/deepseek-v4-pro` agotó el razonamiento en `review-reliability`, `stopReason: length`, sin veredicto, `prepared_reviewers: 0`); STATUS reofreció el mismo grupo y se relanzó una vez: **approved** sin refuter, acknowledgement ejecutado (autoridad quemada). Advisory nuevos: `R2-blocked-reason-naming` y `R2-selector-change-context` (sugerencias de legibilidad) y `R4-remove-two-factor-inflight-close-duplicate` (WARNING: cerrar el diálogo en vuelo limpiaba el estado pendiente y permitía un segundo DELETE).
 - **L16** — Se resolvieron `R2-blocked-reason-naming` (variable renombrada a `secondFactorBlockedReason`) y `R4-remove-two-factor-inflight-close-duplicate` (el diálogo ignora el cierre mientras la mutación está pendiente; el éxito cierra directo sin pasar por la guarda). `R2-selector-change-context` queda documentado en L8: en este repo los comentarios están prohibidos por AGENTS.md. Test nuevo: el diálogo no cierra con Escape mientras el DELETE está en vuelo. Total 21 tests.
+- **L17** — Cierre de la implementación: commit `4ff47b4` en `feature/155-baja-segundo-factor-ajeno` con las 14 rutas de la feature (1069 inserciones, 4 borrados, ~600 de tests). Slice único por decisión de entrega: la feature es una sola unidad de comportamiento (la baja del 2FA ajeno), así que se publica junto en un PR a `develop`. Cuarto linaje `review-5c60f97679351502` (tier high, 4 lentes) quedó **approved** y su autoridad fue quemada con el acknowledgement exacto; el primer intento de captura se rechazó por un hash mal copiado y el segundo corrió con los bindings reofrecidos por STATUS. Advisory nuevos de esa pasada (no bloqueantes, trabajo posterior): `R2-remove-two-factor-dead-null-branches`, `R2-remove-two-factor-two-close-paths`, `R2-two-factor-active-rule-duplicated`, `R3-two-factor-absent-inactive`, `R4-001` (fallo de red después de que el servidor aplicó el DELETE).
