@@ -8,6 +8,7 @@ export const PERMISSIONS = {
   userUpdate: "user:update",
   userUnlock: "user:unlock",
   userDelete: "user:delete",
+  userTwoFactorReset: "user:two-factor-reset",
   sessionRead: "session:read",
   sessionRevoke: "session:revoke",
   roleRead: "role:read",

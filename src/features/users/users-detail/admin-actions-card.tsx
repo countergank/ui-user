@@ -10,12 +10,16 @@ import { selectSessionUser, useSession } from "@/lib/session/session-store";
 import { ActiveConfirmDialog } from "../components/active-confirm-dialog";
 import { ChangeEmailDialog } from "../components/change-email-dialog";
 import { DeleteUserDialog } from "../components/delete-user-dialog";
+import { RemoveTwoFactorDialog } from "../components/remove-two-factor-dialog";
 import { ResendVerificationConfirmDialog } from "../components/resend-verification-confirm-dialog";
 import { ResetPasswordConfirmDialog } from "../components/reset-password-confirm-dialog";
 import { UnlockConfirmDialog } from "../components/unlock-confirm-dialog";
 import type { UserDTO } from "../types";
 import { isLocked } from "../users-columns";
 import { SectionCard } from "./detail-section";
+import { isSecondFactorActive } from "./format";
+
+const REASON_ID = "remove-two-factor-reason";
 
 interface AdminActionsCardProps {
   user: UserDTO;
@@ -26,9 +30,11 @@ interface AdminActionsCardProps {
  * the shared `AlertDialog` confirmation (COU-293 S1, S5), the unlock row appears only while the
  * account is locked and opens its own confirmation (54 S1, S2), the reset-password row opens its
  * own confirmation (127 S1), the resend-verification row opens its own confirmation (127 S2),
- * the change-email row opens the email-change dialog (127 S3), and the delete row appears only
- * with the userDelete permission and opens the strong-confirmation delete dialog (53 S1, S7),
- * disabled on the session's own account (53 S2).
+ * the change-email row opens the email-change dialog (127 S3), the second-factor row appears only
+ * with the dedicated `user:two-factor-reset` permission and is disabled on the session's own
+ * account or when the target has no active factor, with the reason written next to it (155 S2,
+ * S5), and the delete row appears only with the userDelete permission and opens the
+ * strong-confirmation delete dialog (53 S1, S7), disabled on the session's own account (53 S2).
  */
 export function AdminActionsCard({ user }: AdminActionsCardProps) {
   const { t } = useTranslation("users");
@@ -39,8 +45,16 @@ export function AdminActionsCard({ user }: AdminActionsCardProps) {
   const [confirmingReset, setConfirmingReset] = useState(false);
   const [confirmingResend, setConfirmingResend] = useState(false);
   const [changingEmail, setChangingEmail] = useState(false);
+  const [removingTwoFactor, setRemovingTwoFactor] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const blocksSelf = user.id === sessionUser?.id;
+  let secondFactorBlockedReason: string | null = null;
+
+  if (blocksSelf) {
+    secondFactorBlockedReason = t("twoFactorReset.selfBlocked");
+  } else if (!isSecondFactorActive(user)) {
+    secondFactorBlockedReason = t("twoFactorReset.notActive");
+  }
 
   return (
     <SectionCard title={t("detail.adminActions.title")}>
@@ -108,6 +122,34 @@ export function AdminActionsCard({ user }: AdminActionsCardProps) {
           {t("detail.adminActions.changeEmail")}
           <span className="font-mono text-[10px] text-panel-subtle">POST</span>
         </Button>
+        <Can permission={PERMISSIONS.userTwoFactorReset}>
+          <Button
+            type="button"
+            variant="ghost"
+            disabled={secondFactorBlockedReason !== null}
+            aria-describedby={secondFactorBlockedReason === null ? undefined : REASON_ID}
+            className="w-full justify-between rounded-none border-b border-panel-border"
+            onClick={() => {
+              setRemovingTwoFactor(true);
+            }}
+          >
+            {t("detail.adminActions.removeSecondFactor")}
+            <span className="font-mono text-[10px] text-panel-subtle">DELETE</span>
+          </Button>
+          {secondFactorBlockedReason === null ? null : (
+            <p
+              id={REASON_ID}
+              className="border-b border-panel-border px-3 py-2 text-xs text-panel-subtle"
+            >
+              {secondFactorBlockedReason}
+            </p>
+          )}
+          <RemoveTwoFactorDialog
+            user={user}
+            open={removingTwoFactor}
+            onOpenChange={setRemovingTwoFactor}
+          />
+        </Can>
         <Can permission={PERMISSIONS.userDelete}>
           <Button
             type="button"

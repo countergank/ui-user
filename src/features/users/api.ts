@@ -9,12 +9,14 @@ import {
   type CancelEmailChangeResponseDTO,
   type CreateUserResponseDTO,
   type PaginatedUsers,
+  type ResetUserTwoFactorResponseDTO,
   type UnlockUserResponseDTO,
   type UserActionResponseDTO,
   type UserDTO,
   cancelEmailChangeResponseSchema,
   createUserResponseSchema,
   paginatedUsersSchema,
+  resetUserTwoFactorResponseSchema,
   unlockUserResponseSchema,
   userActionResponseSchema,
   userSchema,
@@ -206,6 +208,25 @@ export async function resetUserPassword(id: string): Promise<UserActionResponseD
   );
 
   return userActionResponseSchema.parse(raw);
+}
+
+/**
+ * @param id - the user id; it is percent-encoded so a hostile id cannot change the path.
+ * @param adminPassword - the acting administrator's own password; the endpoint accepts no other
+ * step-up, and the affected user neither confirms nor supplies a code.
+ * @returns The validated `ResetUserTwoFactorResponseDTO`; the API purges the TOTP secret and the
+ * recovery codes server-side and mails the affected user a notice.
+ */
+export async function resetUserTwoFactor(
+  id: string,
+  adminPassword: string,
+): Promise<ResetUserTwoFactorResponseDTO> {
+  const raw = await httpClient.request<unknown>(`/admin/users/${encodeURIComponent(id)}/2fa`, {
+    method: "DELETE",
+    body: { adminPassword },
+  });
+
+  return resetUserTwoFactorResponseSchema.parse(raw);
 }
 
 /**
