@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { isForbiddenError } from "@/features/authorization/forbidden";
-import { AppError } from "@/lib/errors";
+import { AppError, isNetworkFailure } from "@/lib/errors";
 import { resolveApiErrorPresentation } from "@/lib/errors/resolve";
 
 import { useResetUserTwoFactor } from "../hooks/use-reset-user-two-factor";
@@ -84,7 +84,7 @@ function RemoveTwoFactorContent({ user, open, onOpenChange }: RemoveTwoFactorCon
           break;
       }
 
-      if (error.status === undefined) {
+      if (isNetworkFailure(error)) {
         return t("twoFactorReset.errors.network");
       }
     }

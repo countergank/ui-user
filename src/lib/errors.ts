@@ -37,6 +37,15 @@ export class RouteError extends AppError {
 }
 
 /**
+ * @param unknown - any thrown value, typically from a query or a mutation.
+ * @returns Whether the request never produced an HTTP response, so the operation's outcome is
+ * unknown rather than rejected by the API.
+ */
+export function isNetworkFailure(unknown: unknown): boolean {
+  return unknown instanceof AppError && unknown.status === undefined;
+}
+
+/**
  * @param unknown - any thrown value.
  * @returns The value as an `Error`, wrapping strings and falling back to a generic message.
  */
