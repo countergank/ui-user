@@ -14,11 +14,16 @@ export function AccountStatusCard({ user }: { user: UserDTO }) {
   const passwordReset = user.hasPendingPasswordReset
     ? t("detail.accountStatus.yes")
     : t("detail.accountStatus.no");
+  const secondFactor =
+    user.twoFactorEnabled === true
+      ? t("detail.accountStatus.secondFactorActive")
+      : t("detail.accountStatus.secondFactorInactive");
 
   return (
     <SectionCard title={t("detail.accountStatus.title")}>
       <dl className="flex flex-col">
         <FieldRow term={t("detail.accountStatus.verification")}>{verification}</FieldRow>
+        <FieldRow term={t("detail.accountStatus.secondFactor")}>{secondFactor}</FieldRow>
         <FieldRow term={t("detail.accountStatus.pendingEmail")}>{pendingEmail}</FieldRow>
         <FieldRow term={t("detail.accountStatus.passwordReset")}>{passwordReset}</FieldRow>
       </dl>

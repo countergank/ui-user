@@ -259,7 +259,9 @@ describe("user detail — loaded user", () => {
 
     expect(await screen.findByText(formatDateTime("2024-06-03T10:00:00.000Z"))).toBeInTheDocument();
     expect(screen.getByText("4")).toBeInTheDocument();
-    expect(screen.getByText(tUsers("detail.status.inactive"))).toBeInTheDocument();
+    expect(
+      screen.getByText(tUsers("detail.status.inactive"), { selector: "span" }),
+    ).toBeInTheDocument();
   });
 
   it("shows the header initials when the user has no photo (113 S3)", async () => {
