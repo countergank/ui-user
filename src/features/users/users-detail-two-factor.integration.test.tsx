@@ -13,6 +13,7 @@ import { permissionsQueryKey } from "@/features/authorization/hooks/use-permissi
 import { i18n } from "@/lib/i18n";
 import { initialSessionState, sessionStore } from "@/lib/session/session-store";
 
+import { userQueryKey } from "./hooks/use-user";
 import { UsersDetailPage } from "./users-detail-page";
 
 const USER_URL = "https://test.invalid/admin/users/u1";
@@ -298,7 +299,7 @@ describe("user detail — full removal flow (155 S2, S4, S8)", () => {
     const { client } = renderPage();
 
     await screen.findByText("Ada Lovelace");
-    void client.invalidateQueries({ queryKey: ["admin", "users", "u1"] });
+    void client.invalidateQueries({ queryKey: userQueryKey("u1") });
 
     await user.click(removeRow());
     const dialog = screen.getByRole("dialog");
@@ -360,6 +361,75 @@ describe("user detail — full removal flow (155 S2, S4, S8)", () => {
         name: tUsers("twoFactorReset.cancel"),
       }),
     );
+    await waitFor(() => {
+      expect(removeRow()).toBeDisabled();
+    });
+  });
+
+  it("marks the factor inactive without a refetch when the API reports it is already gone", async () => {
+    server.use(
+      http.delete(RESET_TWO_FACTOR_URL, () =>
+        HttpResponse.json({ message: "no factor", code: "UA-AUTH-012" }, { status: 400 }),
+      ),
+    );
+    const user = userEvent.setup();
+    renderPage();
+
+    await screen.findByText("Ada Lovelace");
+    expect(getUserCount).toBe(1);
+    await user.click(removeRow());
+    const dialog = screen.getByRole("dialog");
+    await user.type(
+      within(dialog).getByLabelText(tUsers("twoFactorReset.passwordLabel")),
+      "S3cret!",
+    );
+    await user.click(
+      within(dialog).getByRole("button", { name: tUsers("twoFactorReset.confirm") }),
+    );
+
+    expect(await within(dialog).findByText(tUsers("twoFactorReset.notActive"))).toBeVisible();
+    await waitFor(() => {
+      expect(secondFactorRow()).toHaveTextContent(
+        tUsers("detail.accountStatus.secondFactorInactive"),
+      );
+    });
+    expect(getUserCount).toBe(1);
+    await user.click(within(dialog).getByRole("button", { name: tUsers("twoFactorReset.cancel") }));
+    await waitFor(() => {
+      expect(removeRow()).toBeDisabled();
+    });
+  });
+
+  it("reconciles the detail when a server error leaves the removal outcome unknown", async () => {
+    let removed = false;
+    server.use(
+      http.get(USER_URL, () => HttpResponse.json({ ...USER, twoFactorEnabled: !removed })),
+      http.delete(RESET_TWO_FACTOR_URL, () => {
+        removed = true;
+
+        return HttpResponse.json({ message: "boom" }, { status: 502 });
+      }),
+    );
+    const user = userEvent.setup();
+    renderPage();
+
+    await screen.findByText("Ada Lovelace");
+    await user.click(removeRow());
+    const dialog = screen.getByRole("dialog");
+    await user.type(
+      within(dialog).getByLabelText(tUsers("twoFactorReset.passwordLabel")),
+      "S3cret!",
+    );
+    await user.click(
+      within(dialog).getByRole("button", { name: tUsers("twoFactorReset.confirm") }),
+    );
+
+    await waitFor(() => {
+      expect(secondFactorRow()).toHaveTextContent(
+        tUsers("detail.accountStatus.secondFactorInactive"),
+      );
+    });
+    await user.click(within(dialog).getByRole("button", { name: tUsers("twoFactorReset.cancel") }));
     await waitFor(() => {
       expect(removeRow()).toBeDisabled();
     });

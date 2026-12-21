@@ -100,16 +100,7 @@ function Host({ initialUser }: { initialUser: UserDTO }) {
       >
         remove-trigger
       </button>
-      <RemoveTwoFactorDialog
-        user={user}
-        open={open}
-        onOpenChange={(next) => {
-          setOpen(next);
-          if (!next) {
-            setUser(null);
-          }
-        }}
-      />
+      <RemoveTwoFactorDialog user={user} open={open} onOpenChange={setOpen} />
     </>
   );
 }
