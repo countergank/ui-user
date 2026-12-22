@@ -518,6 +518,8 @@ export const es: {
         loading: "Cargando métricas…",
         error: "No se pudieron cargar las métricas.",
       },
+      countersError: "No se pudieron cargar los contadores de roles y permisos.",
+      subtitleNoPermissions: "{{count}} cuentas · {{roles}} roles de sistema",
       kpi: {
         total: "Usuarios totales",
         active: "Usuarios activos",

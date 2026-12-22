@@ -497,6 +497,8 @@ export const en = {
         loading: "Loading metrics…",
         error: "The metrics could not be loaded.",
       },
+      countersError: "Role and permission counts could not be loaded.",
+      subtitleNoPermissions: "{{count}} accounts · {{roles}} system roles",
       kpi: {
         total: "Total users",
         active: "Active users",

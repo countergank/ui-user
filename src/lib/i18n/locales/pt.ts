@@ -518,6 +518,8 @@ export const pt: {
         loading: "Carregando métricas…",
         error: "Não foi possível carregar as métricas.",
       },
+      countersError: "Não foi possível carregar as contagens de papéis e permissões.",
+      subtitleNoPermissions: "{{count}} contas · {{roles}} papéis de sistema",
       kpi: {
         total: "Usuários totais",
         active: "Usuários ativos",

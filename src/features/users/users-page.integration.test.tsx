@@ -101,6 +101,9 @@ const METRICS = {
   roleDistribution: { admin: 12, user: 1208, viewer: 28 },
 };
 
+const DISTRIBUTED_ROLE_COUNT = Object.keys(METRICS.roleDistribution).length;
+const RETIRED_SIMULATED_ROLE_COUNT = (1_106).toLocaleString();
+
 const PERMISSIONS_PAGE = {
   data: [{ _id: "p1", name: "user:read", description: "Read users" }],
   total: 22,
@@ -644,8 +647,8 @@ describe("users page — real metrics (122)", () => {
     expect(within(card).getByText((1208).toLocaleString())).toBeInTheDocument();
     expect(within(card).getByText("viewer")).toBeInTheDocument();
     expect(within(card).getByText((28).toLocaleString())).toBeInTheDocument();
-    expect(within(card).getByText("3")).toBeInTheDocument();
-    expect(within(card).queryByText("1,106")).toBeNull();
+    expect(within(card).getByText(DISTRIBUTED_ROLE_COUNT.toLocaleString())).toBeInTheDocument();
+    expect(within(card).queryByText(RETIRED_SIMULATED_ROLE_COUNT)).toBeNull();
     expect(screen.getByTestId("role-bar-user")).toHaveStyle({ width: "97%" });
     expect(screen.getByTestId("role-bar-admin")).toHaveStyle({ width: "1%" });
   });
@@ -725,6 +728,48 @@ describe("users page — real metrics (122)", () => {
     expect(await screen.findByTestId("kpi-total")).toHaveTextContent((1248).toLocaleString());
   });
 
+  it("shows the metrics error state when a 200 returns a malformed metrics payload (S9)", async () => {
+    server.use(http.get(METRICS_URL, () => HttpResponse.json({ ...METRICS, total: "many" })));
+    renderPage();
+    await expectRows();
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Could not load data");
+    expect(screen.queryByTestId("kpi-total")).toBeNull();
+  });
+
+  it("shows the counters error with retry and recovers when roles and permissions fail (S7)", async () => {
+    let rolesFail = true;
+    let permissionsFail = true;
+    server.use(
+      http.get(ROLES_URL, () =>
+        rolesFail ? HttpResponse.json({}, { status: 500 }) : HttpResponse.json(ROLES_CATALOG),
+      ),
+      http.get(PERMISSIONS_URL, () =>
+        permissionsFail
+          ? HttpResponse.json({}, { status: 500 })
+          : HttpResponse.json(PERMISSIONS_PAGE),
+      ),
+    );
+    renderPage();
+    await expectRows();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(tUsers("list.countersError"));
+
+    rolesFail = false;
+    permissionsFail = false;
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+
+    const expected = i18n.getFixedT(null, "users")("list.subtitle", {
+      count: PAGE.total,
+      roles: ROLES_CATALOG.data.length,
+      permissions: PERMISSIONS_PAGE.total,
+    });
+
+    expect(await screen.findByText(expected)).toBeInTheDocument();
+  });
+
   it("does not request the permission catalog without permission:read (S3)", async () => {
     let permissionRequests = 0;
     server.use(
@@ -740,7 +785,12 @@ describe("users page — real metrics (122)", () => {
 
     expect(permissionRequests).toBe(0);
     expect(
-      screen.getByText(tUsers("list.subtitle", { count: 3, roles: 3, permissions: "…" })),
+      screen.getByText(
+        tUsers("list.subtitleNoPermissions", {
+          count: PAGE.total,
+          roles: ROLES_CATALOG.data.length,
+        }),
+      ),
     ).toBeInTheDocument();
   });
 });

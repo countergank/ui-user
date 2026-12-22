@@ -58,23 +58,46 @@ export function UsersPage() {
   const metrics = useUserMetrics();
   const metricsData = metrics.data;
   const canReadPermissions = useCan(PERMISSIONS.permissionRead);
-  const permissionsTotal = usePermissionsTotal(canReadPermissions);
+  const permissions = usePermissionsTotal(canReadPermissions);
+  const rolesCount = rolesCatalog.data?.length;
+  const countersFailed = rolesCatalog.isError || permissions.isError;
 
   const rows = users.data?.data ?? [];
   const total = users.data?.total ?? 0;
+  const subtitle = canReadPermissions
+    ? t("list.subtitle", {
+        count: total,
+        roles: rolesCount ?? "…",
+        permissions: permissions.total ?? "…",
+      })
+    : t("list.subtitleNoPermissions", { count: total, roles: rolesCount ?? "…" });
 
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-1">
           <h1 className="font-display text-2xl font-semibold tracking-tight">{t("list.title")}</h1>
-          <p className="text-sm text-muted-foreground">
-            {t("list.subtitle", {
-              count: total,
-              roles: rolesCatalog.roles.length,
-              permissions: permissionsTotal ?? "…",
-            })}
-          </p>
+          <p className="text-sm text-muted-foreground">{subtitle}</p>
+          {countersFailed ? (
+            <p role="alert" className="flex flex-wrap items-center gap-3 text-sm text-destructive">
+              {t("list.countersError")}
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  if (rolesCatalog.isError) {
+                    void rolesCatalog.refetch();
+                  }
+                  if (permissions.isError) {
+                    void permissions.refetch();
+                  }
+                }}
+              >
+                {tCommon("error.retry")}
+              </Button>
+            </p>
+          ) : null}
         </div>
         <div className="flex items-center gap-2">
           <ListRefreshButton
