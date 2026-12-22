@@ -15,17 +15,28 @@ const permissionsPageSchema = z.object({
   totalPages: z.number(),
 });
 
-/**
- * @returns A name-to-description map from `GET /permissions`, validated against the paginated
- * envelope. The whole catalog is requested in one page (`limit=100`, the API maximum), so no
- * permission label is lost to pagination.
- */
-export async function fetchPermissionLabels(): Promise<Record<string, string>> {
-  const raw = await httpClient.request<unknown>("/permissions?page=1&limit=100");
+const PERMISSIONS_CATALOG_URL = "/permissions?page=1&limit=100";
 
-  return Object.fromEntries(
-    permissionsPageSchema
-      .parse(raw)
-      .data.map((permission) => [permission.name, permission.description]),
+export const PERMISSIONS_CATALOG_QUERY_KEY = ["permissions", "catalog"] as const;
+
+/**
+ * @returns The whole permissions catalogue from a single `GET /permissions` request (one page
+ * with `limit=100`, the API maximum, so no label is lost to pagination): how many permissions
+ * exist — `total`, read from the paginated envelope so the count stays right even when the
+ * catalogue spans more than the requested page — and a name-to-description map.
+ */
+export async function fetchPermissionsCatalog(): Promise<{
+  total: number;
+  labels: Record<string, string>;
+}> {
+  const page = permissionsPageSchema.parse(
+    await httpClient.request<unknown>(PERMISSIONS_CATALOG_URL),
   );
+
+  return {
+    total: page.total,
+    labels: Object.fromEntries(
+      page.data.map((permission) => [permission.name, permission.description]),
+    ),
+  };
 }

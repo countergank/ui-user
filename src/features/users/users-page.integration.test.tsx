@@ -19,6 +19,8 @@ import { UsersPage } from "./users-page";
 
 const USERS_URL = "https://test.invalid/admin/users";
 const ROLES_URL = "https://test.invalid/roles";
+const METRICS_URL = "https://test.invalid/admin/users/metrics";
+const PERMISSIONS_URL = "https://test.invalid/permissions";
 
 const ROLES_CATALOG = {
   data: [
@@ -89,6 +91,27 @@ const USERS = [
 
 const PAGE = { data: USERS, total: 3, page: 1, limit: 20, totalPages: 1 };
 
+const METRICS = {
+  total: 1248,
+  active: 1187,
+  locked: 7,
+  unverifiedEmail: 23,
+  newLast30Days: 58,
+  newPrevious30Days: 56,
+  roleDistribution: { admin: 12, user: 1208, viewer: 28 },
+};
+
+const DISTRIBUTED_ROLE_COUNT = Object.keys(METRICS.roleDistribution).length;
+const RETIRED_SIMULATED_ROLE_COUNT = (1_106).toLocaleString();
+
+const PERMISSIONS_PAGE = {
+  data: [{ _id: "p1", name: "user:read", description: "Read users" }],
+  total: 22,
+  page: 1,
+  limit: 100,
+  totalPages: 1,
+};
+
 const RealImage = window.Image;
 
 class LoadedAvatarImage {
@@ -130,6 +153,8 @@ const server = setupServer(
     return HttpResponse.json(PAGE);
   }),
   http.get(ROLES_URL, () => HttpResponse.json(ROLES_CATALOG)),
+  http.get(METRICS_URL, () => HttpResponse.json(METRICS)),
+  http.get(PERMISSIONS_URL, () => HttpResponse.json(PERMISSIONS_PAGE)),
 );
 
 beforeAll(() => {
@@ -593,6 +618,198 @@ describe("UsersPage header", () => {
     });
 
     expect(await screen.findByText(expected)).toBeTruthy();
+  });
+});
+
+function kpiCard(key: string): HTMLElement {
+  return screen.getByTestId(`kpi-${key}`);
+}
+
+describe("users page — real metrics (122)", () => {
+  it("shows the four KPI values from GET /admin/users/metrics (S1)", async () => {
+    renderPage();
+    await expectRows();
+
+    expect(await screen.findByTestId("kpi-total")).toHaveTextContent((1248).toLocaleString());
+    expect(kpiCard("active")).toHaveTextContent((1187).toLocaleString());
+    expect(kpiCard("blocked")).toHaveTextContent("7");
+    expect(kpiCard("unverified")).toHaveTextContent("23");
+  });
+
+  it("builds the role distribution from metrics.roleDistribution (S2)", async () => {
+    renderPage();
+    await expectRows();
+
+    const card = await screen.findByTestId("role-distribution-card");
+    expect(within(card).getByText("admin")).toBeInTheDocument();
+    expect(within(card).getByText((12).toLocaleString())).toBeInTheDocument();
+    expect(within(card).getByText("user")).toBeInTheDocument();
+    expect(within(card).getByText((1208).toLocaleString())).toBeInTheDocument();
+    expect(within(card).getByText("viewer")).toBeInTheDocument();
+    expect(within(card).getByText((28).toLocaleString())).toBeInTheDocument();
+    expect(within(card).getByText(DISTRIBUTED_ROLE_COUNT.toLocaleString())).toBeInTheDocument();
+    expect(within(card).queryByText(RETIRED_SIMULATED_ROLE_COUNT)).toBeNull();
+    expect(screen.getByTestId("role-bar-user")).toHaveStyle({ width: "97%" });
+    expect(screen.getByTestId("role-bar-admin")).toHaveStyle({ width: "1%" });
+  });
+
+  it("counts roles and permissions for the subtitle from GET /roles and GET /permissions (S3)", async () => {
+    server.use(
+      http.get(ROLES_URL, () =>
+        HttpResponse.json({
+          data: [
+            { _id: "r1", name: "admin", description: "Admin" },
+            { _id: "r2", name: "user", description: "User" },
+            { _id: "r3", name: "viewer", description: "Viewer" },
+            { _id: "r4", name: "auditor", description: "Auditor" },
+          ],
+          total: 4,
+          page: 1,
+          limit: 100,
+          totalPages: 1,
+        }),
+      ),
+      http.get(PERMISSIONS_URL, () => HttpResponse.json({ ...PERMISSIONS_PAGE, total: 41 })),
+      http.get(USERS_URL, () => HttpResponse.json({ ...PAGE, total: 1248 })),
+    );
+
+    renderPage();
+
+    const expected = i18n.getFixedT(null, "users")("list.subtitle", {
+      count: 1248,
+      roles: 4,
+      permissions: 41,
+    });
+
+    expect(await screen.findByText(expected)).toBeInTheDocument();
+  });
+
+  it("shows a loading state while the metrics request is pending (S4)", async () => {
+    let resolveMetrics: ((response: Response) => void) | undefined;
+    server.use(
+      http.get(
+        METRICS_URL,
+        () =>
+          new Promise<Response>((resolve) => {
+            resolveMetrics = resolve;
+          }),
+      ),
+    );
+    renderPage();
+    await expectRows();
+
+    const loading = await screen.findAllByText(tUsers("list.metrics.loading"));
+    expect(loading.length).toBeGreaterThan(0);
+    expect(screen.queryByTestId("kpi-total")).toBeNull();
+
+    resolveMetrics?.(HttpResponse.json(METRICS));
+
+    expect(await screen.findByTestId("kpi-total")).toHaveTextContent((1248).toLocaleString());
+  });
+
+  it("shows the metrics error with retry and recovers (S4)", async () => {
+    let fail = true;
+    server.use(
+      http.get(METRICS_URL, () =>
+        fail ? HttpResponse.json({}, { status: 500 }) : HttpResponse.json(METRICS),
+      ),
+    );
+    renderPage();
+    await expectRows();
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Could not load data");
+    expect(screen.queryByTestId("kpi-total")).toBeNull();
+
+    fail = false;
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+
+    expect(await screen.findByTestId("kpi-total")).toHaveTextContent((1248).toLocaleString());
+  });
+
+  it("shows the metrics error state when a 200 returns a malformed metrics payload (S9)", async () => {
+    server.use(http.get(METRICS_URL, () => HttpResponse.json({ ...METRICS, total: "many" })));
+    renderPage();
+    await expectRows();
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Could not load data");
+    expect(screen.queryByTestId("kpi-total")).toBeNull();
+  });
+
+  it("shows the counters error with retry and recovers when roles and permissions fail (S7)", async () => {
+    let rolesFail = true;
+    let permissionsFail = true;
+    server.use(
+      http.get(ROLES_URL, () =>
+        rolesFail ? HttpResponse.json({}, { status: 500 }) : HttpResponse.json(ROLES_CATALOG),
+      ),
+      http.get(PERMISSIONS_URL, () =>
+        permissionsFail
+          ? HttpResponse.json({}, { status: 500 })
+          : HttpResponse.json(PERMISSIONS_PAGE),
+      ),
+    );
+    renderPage();
+    await expectRows();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(tUsers("list.countersError"));
+
+    rolesFail = false;
+    permissionsFail = false;
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+
+    const expected = i18n.getFixedT(null, "users")("list.subtitle", {
+      count: PAGE.total,
+      roles: ROLES_CATALOG.data.length,
+      permissions: PERMISSIONS_PAGE.total,
+    });
+
+    expect(await screen.findByText(expected)).toBeInTheDocument();
+  });
+
+  it("names the permission counter when only GET /permissions fails (S13)", async () => {
+    server.use(http.get(PERMISSIONS_URL, () => HttpResponse.json({}, { status: 500 })));
+    renderPage();
+    await expectRows();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      tUsers("list.countersErrorPermissions"),
+    );
+  });
+
+  it("names the role counter when only GET /roles fails (S13)", async () => {
+    server.use(http.get(ROLES_URL, () => HttpResponse.json({}, { status: 500 })));
+    renderPage();
+    await expectRows();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(tUsers("list.countersErrorRoles"));
+  });
+
+  it("does not request the permission catalog without permission:read (S3)", async () => {
+    let permissionRequests = 0;
+    server.use(
+      http.get(PERMISSIONS_URL, () => {
+        permissionRequests += 1;
+
+        return HttpResponse.json(PERMISSIONS_PAGE);
+      }),
+    );
+    renderPage("/app/users", ["user:read"]);
+    await expectRows();
+    await screen.findByTestId("kpi-total");
+
+    expect(permissionRequests).toBe(0);
+    expect(
+      screen.getByText(
+        tUsers("list.subtitleNoPermissions", {
+          count: PAGE.total,
+          roles: ROLES_CATALOG.data.length,
+        }),
+      ),
+    ).toBeInTheDocument();
   });
 });
 

@@ -493,6 +493,14 @@ export const en = {
       },
       exportLabel: "Export CSV",
       pendingFeature: "Waiting for COU-347",
+      metrics: {
+        loading: "Loading metrics…",
+        error: "The metrics could not be loaded.",
+      },
+      countersError: "Role and permission counts could not be loaded.",
+      countersErrorRoles: "Role count could not be loaded.",
+      countersErrorPermissions: "Permission count could not be loaded.",
+      subtitleNoPermissions: "{{count}} accounts · {{roles}} system roles",
       kpi: {
         total: "Total users",
         active: "Active users",

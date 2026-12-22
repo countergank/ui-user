@@ -514,6 +514,14 @@ export const es: {
       },
       exportLabel: "Exportar CSV",
       pendingFeature: "Espera COU-347",
+      metrics: {
+        loading: "Cargando métricas…",
+        error: "No se pudieron cargar las métricas.",
+      },
+      countersError: "No se pudieron cargar los contadores de roles y permisos.",
+      countersErrorRoles: "No se pudo cargar el contador de roles.",
+      countersErrorPermissions: "No se pudo cargar el contador de permisos.",
+      subtitleNoPermissions: "{{count}} cuentas · {{roles}} roles de sistema",
       kpi: {
         total: "Usuarios totales",
         active: "Usuarios activos",

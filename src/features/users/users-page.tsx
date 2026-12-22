@@ -11,26 +11,38 @@ import { ErrorView } from "@/components/error/error-view";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Can } from "@/features/authorization/components/can";
+import { useCan } from "@/features/authorization/hooks/use-can";
 import { PERMISSIONS } from "@/features/authorization/permissions";
 
 import { ActiveConfirmDialog } from "./components/active-confirm-dialog";
 import { DeleteUserDialog } from "./components/delete-user-dialog";
 import { UnlockConfirmDialog } from "./components/unlock-confirm-dialog";
+import { usePermissionsCatalog } from "./hooks/use-permissions-catalog";
 import { useRolesCatalog } from "./hooks/use-roles";
+import { useUserMetrics } from "./hooks/use-user-metrics";
 import { useUsers } from "./hooks/use-users";
 import { RecentAuditCard } from "./recent-audit-card";
 import { RolesDistributionCard } from "./roles-distribution-card";
 import type { UserDTO } from "./types";
 import { useUsersColumns } from "./users-columns";
 import { USERS_LIST_PARAMS } from "./users-list-config";
-import { SIMULATED_METRICS } from "./users-list-metrics";
 import { UsersToolbar } from "./users-toolbar";
 
 const KPIS = [
-  { key: "total", labelKey: "list.kpi.total", hintKey: "list.kpi.totalHint" },
-  { key: "active", labelKey: "list.kpi.active", hintKey: "list.kpi.activeHint" },
-  { key: "blocked", labelKey: "list.kpi.blocked", hintKey: "list.kpi.blockedHint" },
-  { key: "unverified", labelKey: "list.kpi.unverified", hintKey: "list.kpi.unverifiedHint" },
+  { key: "total", metric: "total", labelKey: "list.kpi.total", hintKey: "list.kpi.totalHint" },
+  { key: "active", metric: "active", labelKey: "list.kpi.active", hintKey: "list.kpi.activeHint" },
+  {
+    key: "blocked",
+    metric: "locked",
+    labelKey: "list.kpi.blocked",
+    hintKey: "list.kpi.blockedHint",
+  },
+  {
+    key: "unverified",
+    metric: "unverifiedEmail",
+    labelKey: "list.kpi.unverified",
+    hintKey: "list.kpi.unverifiedHint",
+  },
 ] as const;
 
 export function UsersPage() {
@@ -43,22 +55,69 @@ export function UsersPage() {
   const columns = useUsersColumns(setActiveTarget, setUnlockTarget, setDeleteTarget);
   const users = useUsers(params);
   const rolesCatalog = useRolesCatalog();
+  const metrics = useUserMetrics();
+  const metricsData = metrics.data;
+  const canReadPermissions = useCan(PERMISSIONS.permissionRead);
+  const permissionsCatalog = usePermissionsCatalog(canReadPermissions);
+  const rolesCount = rolesCatalog.data?.length;
+  const failedCounters = [
+    ...(rolesCatalog.isError
+      ? [
+          {
+            messageKey: "list.countersErrorRoles" as const,
+            refetch: () => void rolesCatalog.refetch(),
+          },
+        ]
+      : []),
+    ...(permissionsCatalog.isError
+      ? [
+          {
+            messageKey: "list.countersErrorPermissions" as const,
+            refetch: () => void permissionsCatalog.refetch(),
+          },
+        ]
+      : []),
+  ];
+  const countersMessage =
+    failedCounters.length === 0
+      ? null
+      : failedCounters.length === 1
+        ? t(failedCounters[0].messageKey)
+        : t("list.countersError");
 
   const rows = users.data?.data ?? [];
   const total = users.data?.total ?? 0;
+  const subtitle = canReadPermissions
+    ? t("list.subtitle", {
+        count: total,
+        roles: rolesCount ?? "…",
+        permissions: permissionsCatalog.total ?? "…",
+      })
+    : t("list.subtitleNoPermissions", { count: total, roles: rolesCount ?? "…" });
 
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-1">
           <h1 className="font-display text-2xl font-semibold tracking-tight">{t("list.title")}</h1>
-          <p className="text-sm text-muted-foreground">
-            {t("list.subtitle", {
-              count: total,
-              roles: SIMULATED_METRICS.roles,
-              permissions: SIMULATED_METRICS.permissions,
-            })}
-          </p>
+          <p className="text-sm text-muted-foreground">{subtitle}</p>
+          {countersMessage === null ? null : (
+            <p role="alert" className="flex flex-wrap items-center gap-3 text-sm text-destructive">
+              {countersMessage}
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  for (const failed of failedCounters) {
+                    failed.refetch();
+                  }
+                }}
+              >
+                {tCommon("error.retry")}
+              </Button>
+            </p>
+          )}
         </div>
         <div className="flex items-center gap-2">
           <ListRefreshButton
@@ -86,19 +145,41 @@ export function UsersPage() {
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {KPIS.map((kpi) => (
-          <Card key={kpi.key} className="border-panel-border bg-panel text-panel-foreground">
-            <CardContent className="flex flex-col gap-2 p-5">
-              <span className="font-mono text-[0.65rem] uppercase tracking-[0.16em] text-muted-foreground">
-                {t(kpi.labelKey)}
-              </span>
-              <span className="font-display text-2xl font-semibold tabular-nums">
-                {kpi.key === "total" ? total.toLocaleString() : "—"}
-              </span>
-              <span className="text-xs text-muted-foreground">{t(kpi.hintKey)}</span>
-            </CardContent>
+        {metrics.isError ? (
+          <div className="sm:col-span-2 xl:col-span-4">
+            <ErrorView
+              title={tCommon("error.dataFetchTitle")}
+              message={tCommon("error.genericMessage")}
+              onRetry={() => {
+                void metrics.refetch();
+              }}
+            />
+          </div>
+        ) : metricsData === undefined ? (
+          <Card className="border-panel-border bg-panel text-panel-foreground sm:col-span-2 xl:col-span-4">
+            <output className="block p-5 text-sm text-muted-foreground">
+              {t("list.metrics.loading")}
+            </output>
           </Card>
-        ))}
+        ) : (
+          KPIS.map((kpi) => (
+            <Card
+              key={kpi.key}
+              data-testid={`kpi-${kpi.key}`}
+              className="border-panel-border bg-panel text-panel-foreground"
+            >
+              <CardContent className="flex flex-col gap-2 p-5">
+                <span className="font-mono text-[0.65rem] uppercase tracking-[0.16em] text-muted-foreground">
+                  {t(kpi.labelKey)}
+                </span>
+                <span className="font-display text-2xl font-semibold tabular-nums">
+                  {metricsData[kpi.metric].toLocaleString()}
+                </span>
+                <span className="text-xs text-muted-foreground">{t(kpi.hintKey)}</span>
+              </CardContent>
+            </Card>
+          ))
+        )}
       </div>
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
@@ -159,7 +240,11 @@ export function UsersPage() {
           </CardContent>
         </Card>
         <div className="flex min-w-0 flex-col gap-4">
-          <RolesDistributionCard />
+          <RolesDistributionCard
+            roleDistribution={metricsData?.roleDistribution}
+            total={metricsData?.total}
+            isError={metrics.isError}
+          />
           <RecentAuditCard />
         </div>
       </div>
