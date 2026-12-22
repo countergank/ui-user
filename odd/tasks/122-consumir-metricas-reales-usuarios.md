@@ -24,6 +24,15 @@ Source: hallazgos advisory no bloqueantes del linaje nativo `review-c7930d16d976
 - **S10** — Paridad de copy en es, en y pt para las claves nuevas.
 - **S11** — Gate local `make ci` en verde.
 
+Source: hallazgos advisory de la segunda revisión nativa, linaje `review-3651cff741ec1d11` (aprobado y con autoridad quemada), citados literalmente; el humano ordenó corregirlos todos.
+
+- **S12** — R2-catalog-key-placement: «The shared catalog identity PERMISSIONS_CATALOG_QUERY_KEY is declared inside the labels consumer hook and imported cross-hook by use-permissions-total, while the fetcher it belongs to (fetchPermissionsCatalog) and the URL constant live in permissions.ts. … placing the key beside fetchPermissionsCatalog would make the coupling visible.»
+- **S13** — R2-counter-error-duplication: «The retry handler re-evaluates inline the same rolesCatalog.isError and permissions.isError predicates already captured in countersFailed, duplicating the failure logic in two places that can drift … and the single combined message list.countersError is rendered even when only one of the two queries failed, so neither the maintainer nor the admin can tell from the UI which count is broken». El reintento se deriva de la misma lista de fallos y el mensaje nombra el contador caído.
+- **S14** — R2-total-hook-contract: «The hook keeps the name usePermissionsTotal but no longer returns a number: it returns {total, isError, refetch}. The name promises a count while the contract changed … a rename or a returned shape named after the catalog would keep the name honest.»
+- **S15** — R3-single-permissions-request-coverage: «The visible changed tests do not assert the S6 de-duplication behavior: with permission:read granted, both label and total hooks should share one GET /permissions request».
+- **S16** — Paridad de copy en es, en y pt para las claves nuevas.
+- **S17** — Gate local `make ci` en verde.
+
 ## Tasks
 
 - **T1** — S1, S2 · `src/features/users/types.ts` (`userMetricsSchema`), `api.ts` (`fetchUserMetrics`), `hooks/use-user-metrics.ts`, `users-page.tsx` (KPIs desde `total/active/locked/unverifiedEmail`), `roles-distribution-card.tsx` (barras desde `roleDistribution`) · commit: pendiente de autorización humana
@@ -35,6 +44,10 @@ Source: hallazgos advisory no bloqueantes del linaje nativo `review-c7930d16d976
 - **T7** — S7, S10 · `users-page.tsx` (contadores del subtítulo con estado de error y reintento; subtítulo sin permisos cuando falta `permission:read`), `es.ts`, `en.ts`, `pt.ts` · commit: ad064b7
 - **T8** — S8, S9 · `users-page.integration.test.tsx` (centinelas nombrados, handler de métricas inválidas, error y reintento de contadores) · commit: ad064b7
 - **T9** — S11 · gate local `make ci` exit 0 y registro en el documento · commit: ad064b7
+- **T10** — S12, S14 · `src/features/users/permissions.ts` (clave de catálogo junto al fetcher), `hooks/use-permission-labels.ts`, `hooks/use-permissions-catalog.ts` (reemplaza `use-permissions-total.ts`), `users-page.tsx` · commit: 5ee3e59
+- **T11** — S13, S16 · `users-page.tsx` (reintentos derivados de la misma lista de fallos y mensaje por contador caído), `es.ts`, `en.ts`, `pt.ts` · commit: 5ee3e59
+- **T12** — S15 · test de un solo `GET /permissions` compartido por ambos hooks · commit: 5ee3e59
+- **T13** — S17 · gate local y registro en el documento · commit: 5ee3e59
 
 ## Log
 
@@ -54,3 +67,7 @@ Source: hallazgos advisory no bloqueantes del linaje nativo `review-c7930d16d976
 - **L14** — Orden humana: «corregimos todos los hallazgos, commit y push». Se agregan S6-S11 y T6-T9; la corrección se delega a un writer por backstop de contexto, con verificación y commit a cargo del padre.
 - **L15** — Writer `gentle-ai-worker` (tarea `mxytgdss-1-awd3`): S6 una sola `fetchPermissionsCatalog` con URL nombrada y clave `PERMISSIONS_CATALOG_QUERY_KEY` compartida por etiquetas y contador; S7/S10 subtítulo con error y reintento que refresca solo lo fallido; S8 centinelas derivados (`DISTRIBUTED_ROLE_COUNT`) y nombrados (`RETIRED_SIMULATED_ROLE_COUNT`); S9 test de 200 con payload de métricas inválido (ya pasaba antes: el defecto era falta de cobertura, no de comportamiento). RED observado en el test S7 (sin alerta para `/roles` + `/permissions` fallidos); GREEN 71/71 en `users-page` + `users-detail-page`.
 - **L16** — Cierre del padre: se agregó el subtítulo sin permisos cuando la sesión no tiene `permission:read` (`list.subtitleNoPermissions` en es/en/pt), con lo que el caso «no autorizado» deja de mostrar «…». `pnpm lint` y `pnpm typecheck` en verde; `make ci` exit 0; commit `ad064b7` (`fix(users): show counter errors in list header`, 8 archivos, +123 −45). Slice acumulado: 554 líneas en 2 commits, publicados en el mismo PR #160 por pedido humano.
+- **L17** — CI del PR #160 para `bf40b35` (run 51093911878) en verde: `commitlint` 11s, `quality-gates` 2m35s, `e2e` 3m29s, `Preview build` 24s.
+- **L18** — Segunda revisión nativa: linaje `review-3651cff741ec1d11`, tier `medium`, 3 lentes (`review-resilience`, `review-readability`, `review-reliability`), 9 archivos, 189 líneas, presupuesto de corrección 95. Los 3 revisores emitieron veredicto en la primera pasada; linaje **approved** y autoridad quemada (`gentle-ai.review-acknowledged/v1`, revisión consumida `sha256:32ce5cf65cb1cbf34abdaa25c6b9ac2754d0dc64c461b6d10f182438ec41d29e`). 4 hallazgos advisory no bloqueantes, todos SUGGESTION: R2-catalog-key-placement, R2-counter-error-duplication, R2-total-hook-contract, R3-single-permissions-request-coverage.
+- **L19** — Orden humana: «corregimos todos commit y push». Se agregan S12-S17 y T10-T13.
+- **L20** — Writer `gentle-ai-worker` (tarea `mxyvg0mc-1-jp5f`): S12 clave en `permissions.ts` junto al fetcher; S14 `usePermissionsCatalog` reemplaza `usePermissionsTotal`; S13 lista única `failedCounters` que gobierna fallo, reintento y mensaje, con `countersErrorRoles` / `countersErrorPermissions` (S16 en es/en/pt); S15 test nuevo `hooks/use-permissions-catalog.test.tsx` que prueba un solo `GET /permissions` para ambos hooks. RED observado en los dos tests S13 y en la resolución del hook nuevo; GREEN 76/76 en los 4 archivos de la zona. Cierre del padre: `countersMessage` devuelve `null` cuando no hay fallos, `pnpm lint` y `pnpm typecheck` en verde, `make ci` exit 0; commit `5ee3e59` (`fix(users): name which list counter failed`, 9 archivos, +129 −16; renombre de `use-permissions-total.ts` a `use-permissions-catalog.ts`).
