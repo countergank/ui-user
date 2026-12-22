@@ -62,20 +62,28 @@ export function UsersPage() {
   const rolesCount = rolesCatalog.data?.length;
   const failedCounters = [
     ...(rolesCatalog.isError
-      ? [{ key: "roles" as const, refetch: () => void rolesCatalog.refetch() }]
+      ? [
+          {
+            messageKey: "list.countersErrorRoles" as const,
+            refetch: () => void rolesCatalog.refetch(),
+          },
+        ]
       : []),
     ...(permissionsCatalog.isError
-      ? [{ key: "permissions" as const, refetch: () => void permissionsCatalog.refetch() }]
+      ? [
+          {
+            messageKey: "list.countersErrorPermissions" as const,
+            refetch: () => void permissionsCatalog.refetch(),
+          },
+        ]
       : []),
   ];
-  const countersFailed = failedCounters.length > 0;
-  const countersMessage = !countersFailed
-    ? null
-    : failedCounters.length === 2
-      ? t("list.countersError")
-      : failedCounters[0]?.key === "roles"
-        ? t("list.countersErrorRoles")
-        : t("list.countersErrorPermissions");
+  const countersMessage =
+    failedCounters.length === 0
+      ? null
+      : failedCounters.length === 1
+        ? t(failedCounters[0].messageKey)
+        : t("list.countersError");
 
   const rows = users.data?.data ?? [];
   const total = users.data?.total ?? 0;
@@ -93,7 +101,7 @@ export function UsersPage() {
         <div className="flex flex-col gap-1">
           <h1 className="font-display text-2xl font-semibold tracking-tight">{t("list.title")}</h1>
           <p className="text-sm text-muted-foreground">{subtitle}</p>
-          {countersFailed ? (
+          {countersMessage === null ? null : (
             <p role="alert" className="flex flex-wrap items-center gap-3 text-sm text-destructive">
               {countersMessage}
               <Button
@@ -109,7 +117,7 @@ export function UsersPage() {
                 {tCommon("error.retry")}
               </Button>
             </p>
-          ) : null}
+          )}
         </div>
         <div className="flex items-center gap-2">
           <ListRefreshButton
