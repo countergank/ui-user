@@ -1,8 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 
-import { fetchPermissionsCatalog } from "../permissions";
-
-export const PERMISSIONS_CATALOG_QUERY_KEY = ["permissions", "catalog"] as const;
+import { PERMISSIONS_CATALOG_QUERY_KEY, fetchPermissionsCatalog } from "../permissions";
 
 /**
  * @param enabled - whether the caller holds `permission:read`; the query stays idle without

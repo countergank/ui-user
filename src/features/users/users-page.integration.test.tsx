@@ -770,6 +770,24 @@ describe("users page — real metrics (122)", () => {
     expect(await screen.findByText(expected)).toBeInTheDocument();
   });
 
+  it("names the permission counter when only GET /permissions fails (S13)", async () => {
+    server.use(http.get(PERMISSIONS_URL, () => HttpResponse.json({}, { status: 500 })));
+    renderPage();
+    await expectRows();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      tUsers("list.countersErrorPermissions"),
+    );
+  });
+
+  it("names the role counter when only GET /roles fails (S13)", async () => {
+    server.use(http.get(ROLES_URL, () => HttpResponse.json({}, { status: 500 })));
+    renderPage();
+    await expectRows();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(tUsers("list.countersErrorRoles"));
+  });
+
   it("does not request the permission catalog without permission:read (S3)", async () => {
     let permissionRequests = 0;
     server.use(

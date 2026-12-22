@@ -1,7 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 
-import { fetchPermissionsCatalog } from "../permissions";
-import { PERMISSIONS_CATALOG_QUERY_KEY } from "./use-permission-labels";
+import { PERMISSIONS_CATALOG_QUERY_KEY, fetchPermissionsCatalog } from "../permissions";
 
 /**
  * @param enabled - whether the caller holds `permission:read`; the query stays idle without it,
@@ -10,7 +9,7 @@ import { PERMISSIONS_CATALOG_QUERY_KEY } from "./use-permission-labels";
  * loads, after it fails or when the query is disabled, so the header shows a placeholder
  * instead of a wrong count, and the caller can surface and retry a failed count.
  */
-export function usePermissionsTotal(enabled: boolean) {
+export function usePermissionsCatalog(enabled: boolean) {
   const query = useQuery({
     queryKey: PERMISSIONS_CATALOG_QUERY_KEY,
     queryFn: fetchPermissionsCatalog,

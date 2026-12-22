@@ -17,6 +17,8 @@ const permissionsPageSchema = z.object({
 
 const PERMISSIONS_CATALOG_URL = "/permissions?page=1&limit=100";
 
+export const PERMISSIONS_CATALOG_QUERY_KEY = ["permissions", "catalog"] as const;
+
 /**
  * @returns The whole permissions catalogue from a single `GET /permissions` request (one page
  * with `limit=100`, the API maximum, so no label is lost to pagination): how many permissions

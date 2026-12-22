@@ -17,7 +17,7 @@ import { PERMISSIONS } from "@/features/authorization/permissions";
 import { ActiveConfirmDialog } from "./components/active-confirm-dialog";
 import { DeleteUserDialog } from "./components/delete-user-dialog";
 import { UnlockConfirmDialog } from "./components/unlock-confirm-dialog";
-import { usePermissionsTotal } from "./hooks/use-permissions-total";
+import { usePermissionsCatalog } from "./hooks/use-permissions-catalog";
 import { useRolesCatalog } from "./hooks/use-roles";
 import { useUserMetrics } from "./hooks/use-user-metrics";
 import { useUsers } from "./hooks/use-users";
@@ -58,9 +58,24 @@ export function UsersPage() {
   const metrics = useUserMetrics();
   const metricsData = metrics.data;
   const canReadPermissions = useCan(PERMISSIONS.permissionRead);
-  const permissions = usePermissionsTotal(canReadPermissions);
+  const permissionsCatalog = usePermissionsCatalog(canReadPermissions);
   const rolesCount = rolesCatalog.data?.length;
-  const countersFailed = rolesCatalog.isError || permissions.isError;
+  const failedCounters = [
+    ...(rolesCatalog.isError
+      ? [{ key: "roles" as const, refetch: () => void rolesCatalog.refetch() }]
+      : []),
+    ...(permissionsCatalog.isError
+      ? [{ key: "permissions" as const, refetch: () => void permissionsCatalog.refetch() }]
+      : []),
+  ];
+  const countersFailed = failedCounters.length > 0;
+  const countersMessage = !countersFailed
+    ? null
+    : failedCounters.length === 2
+      ? t("list.countersError")
+      : failedCounters[0]?.key === "roles"
+        ? t("list.countersErrorRoles")
+        : t("list.countersErrorPermissions");
 
   const rows = users.data?.data ?? [];
   const total = users.data?.total ?? 0;
@@ -68,7 +83,7 @@ export function UsersPage() {
     ? t("list.subtitle", {
         count: total,
         roles: rolesCount ?? "…",
-        permissions: permissions.total ?? "…",
+        permissions: permissionsCatalog.total ?? "…",
       })
     : t("list.subtitleNoPermissions", { count: total, roles: rolesCount ?? "…" });
 
@@ -80,17 +95,14 @@ export function UsersPage() {
           <p className="text-sm text-muted-foreground">{subtitle}</p>
           {countersFailed ? (
             <p role="alert" className="flex flex-wrap items-center gap-3 text-sm text-destructive">
-              {t("list.countersError")}
+              {countersMessage}
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
                 onClick={() => {
-                  if (rolesCatalog.isError) {
-                    void rolesCatalog.refetch();
-                  }
-                  if (permissions.isError) {
-                    void permissions.refetch();
+                  for (const failed of failedCounters) {
+                    failed.refetch();
                   }
                 }}
               >
