@@ -33,6 +33,12 @@ Source: hallazgos advisory de la segunda revisión nativa, linaje `review-3651cf
 - **S16** — Paridad de copy en es, en y pt para las claves nuevas.
 - **S17** — Gate local `make ci` en verde.
 
+Source: hallazgos advisory de la tercera revisión nativa, linaje `review-b2097de5eae0f9f9` (aprobado y con autoridad quemada), citados literalmente; el humano ordenó corregirlos.
+
+- **S18** — R2-message-guard-duplication: «countersMessage re-encodes the countersFailed predicate as a null branch (!countersFailed ? null : ...) while the JSX at the render site independently re-checks countersFailed before rendering the alert, so the not-failed case is guarded in two coupled places». Una sola guarda gobierna el aviso.
+- **S19** — R2-unreachable-fallback-branch: «The nested ternary that selects countersMessage uses optional chaining (failedCounters[0]?.key) and an else branch that returns list.countersErrorPermissions, implying failedCounters can be empty or start with an undefined entry when countersFailed is true; that state is unreachable …». Cada fallo lleva su propia clave de mensaje y no hay rama muerta.
+- **S20** — Gate local `make ci` en verde.
+
 ## Tasks
 
 - **T1** — S1, S2 · `src/features/users/types.ts` (`userMetricsSchema`), `api.ts` (`fetchUserMetrics`), `hooks/use-user-metrics.ts`, `users-page.tsx` (KPIs desde `total/active/locked/unverifiedEmail`), `roles-distribution-card.tsx` (barras desde `roleDistribution`) · commit: pendiente de autorización humana
@@ -48,6 +54,8 @@ Source: hallazgos advisory de la segunda revisión nativa, linaje `review-3651cf
 - **T11** — S13, S16 · `users-page.tsx` (reintentos derivados de la misma lista de fallos y mensaje por contador caído), `es.ts`, `en.ts`, `pt.ts` · commit: 5ee3e59
 - **T12** — S15 · test de un solo `GET /permissions` compartido por ambos hooks · commit: 5ee3e59
 - **T13** — S17 · gate local y registro en el documento · commit: 5ee3e59
+- **T14** — S18, S19 · `src/features/users/users-page.tsx` (cada entrada de `failedCounters` con su `messageKey`, aviso gobernado por una sola guarda `countersMessage === null`, sin rama muerta) · commit: 703e089
+- **T15** — S20 · gate local y registro en el documento · commit: 703e089
 
 ## Log
 
@@ -71,3 +79,5 @@ Source: hallazgos advisory de la segunda revisión nativa, linaje `review-3651cf
 - **L18** — Segunda revisión nativa: linaje `review-3651cff741ec1d11`, tier `medium`, 3 lentes (`review-resilience`, `review-readability`, `review-reliability`), 9 archivos, 189 líneas, presupuesto de corrección 95. Los 3 revisores emitieron veredicto en la primera pasada; linaje **approved** y autoridad quemada (`gentle-ai.review-acknowledged/v1`, revisión consumida `sha256:32ce5cf65cb1cbf34abdaa25c6b9ac2754d0dc64c461b6d10f182438ec41d29e`). 4 hallazgos advisory no bloqueantes, todos SUGGESTION: R2-catalog-key-placement, R2-counter-error-duplication, R2-total-hook-contract, R3-single-permissions-request-coverage.
 - **L19** — Orden humana: «corregimos todos commit y push». Se agregan S12-S17 y T10-T13.
 - **L20** — Writer `gentle-ai-worker` (tarea `mxyvg0mc-1-jp5f`): S12 clave en `permissions.ts` junto al fetcher; S14 `usePermissionsCatalog` reemplaza `usePermissionsTotal`; S13 lista única `failedCounters` que gobierna fallo, reintento y mensaje, con `countersErrorRoles` / `countersErrorPermissions` (S16 en es/en/pt); S15 test nuevo `hooks/use-permissions-catalog.test.tsx` que prueba un solo `GET /permissions` para ambos hooks. RED observado en los dos tests S13 y en la resolución del hook nuevo; GREEN 76/76 en los 4 archivos de la zona. Cierre del padre: `countersMessage` devuelve `null` cuando no hay fallos, `pnpm lint` y `pnpm typecheck` en verde, `make ci` exit 0; commit `5ee3e59` (`fix(users): name which list counter failed`, 9 archivos, +129 −16; renombre de `use-permissions-total.ts` a `use-permissions-catalog.ts`).
+- **L21** — CI del PR #160 para `841cf92` (run 51111756350) en verde: `commitlint` 16s, `quality-gates` 2m43s, `e2e` 58s, `Preview build` 34s. Tercera revisión nativa: linaje `review-b2097de5eae0f9f9`, tier `medium`, 3 lentes, 11 archivos, 198 líneas, presupuesto 99; los 3 revisores emitieron veredicto en la primera pasada, linaje **approved** y autoridad quemada (`gentle-ai.review-acknowledged/v1`, revisión consumida `sha256:0ee578732cf8b2e92aea8598a031f8e4d102b2e8bea8e3c958518fa6fcac405a`). 2 hallazgos SUGGESTION: R2-message-guard-duplication y R2-unreachable-fallback-branch, los dos sobre el bloque `countersMessage` de la ronda anterior.
+- **L22** — Orden humana: «corregimos, commit push». `failedCounters` pasa a llevar el `messageKey` de cada contador caído y el aviso se gobierna con una sola guarda (`countersMessage === null`), sin rama muerta ni fallback engañoso. Primer intento con destructuring y comparación contra `undefined` rechazado por ESLint `no-unnecessary-condition`; se resolvió con `failedCounters.length` (0, 1 o 2). `pnpm lint`, `pnpm typecheck`, 76/76 en los 4 archivos de la zona y `make ci` exit 0. Commit `703e089` (`refactor(users): single guard for counter alert`, 1 archivo, +20 −12).
