@@ -13,12 +13,14 @@ import {
   type UnlockUserResponseDTO,
   type UserActionResponseDTO,
   type UserDTO,
+  type UserMetricsDTO,
   cancelEmailChangeResponseSchema,
   createUserResponseSchema,
   paginatedUsersSchema,
   resetUserTwoFactorResponseSchema,
   unlockUserResponseSchema,
   userActionResponseSchema,
+  userMetricsSchema,
   userSchema,
 } from "./types";
 
@@ -64,6 +66,16 @@ export function usersQueryFromListParams(params: ListParams): UsersQuery {
     isActive:
       params.filters.isActive === undefined ? undefined : params.filters.isActive === "true",
   };
+}
+
+/**
+ * @returns The validated `UserMetricsResponseDTO`: the counts behind the list KPIs and the role
+ * distribution, so a contract drift fails here and not in the cards.
+ */
+export async function fetchUserMetrics(): Promise<UserMetricsDTO> {
+  const raw = await httpClient.request<unknown>("/admin/users/metrics");
+
+  return userMetricsSchema.parse(raw);
 }
 
 /**

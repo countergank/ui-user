@@ -493,6 +493,10 @@ export const en = {
       },
       exportLabel: "Export CSV",
       pendingFeature: "Waiting for COU-347",
+      metrics: {
+        loading: "Loading metrics…",
+        error: "The metrics could not be loaded.",
+      },
       kpi: {
         total: "Total users",
         active: "Active users",
