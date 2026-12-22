@@ -15,13 +15,26 @@ Source: criterios de aceptación del issue, citados literalmente.
 
 No-objetivos citados: «Gráficos nuevos ni cambios de layout.» · «Cambios en api-user (todo lo necesario ya existe).»
 
+Source: hallazgos advisory no bloqueantes del linaje nativo `review-c7930d16d976d4a0` (aprobado y con autoridad quemada), citados literalmente; el humano ordenó corregirlos todos.
+
+- **S6** — R2-duplicated-permissions-request: «The new fetchPermissionsTotal hand-builds the same "/permissions?page=1&limit=100" request that the pre-existing catalogue fetch in the same module performs, duplicating the endpoint path and the limit=100 API-maximum constant in two independent places with no shared definition». Una sola definición del request y una sola consulta de catálogo compartida por el contador y las etiquetas.
+- **S7** — R2-permissions-total-placeholder-conflation y R4-permissions-error-silent: «`permissions: permissionsTotal ?? "…"` collapses three distinct query outcomes — unauthorized (query disabled), still loading, and request failed — into one indistinguishable "…" glyph with no error state and no retry» · «If GET /permissions fails, usePermissionsTotal returns undefined and the subtitle renders a permanent ellipsis with no visible error or retry.» · «If GET /roles or GET /permissions fails for an admin who can otherwise see the list, the subtitle silently shows 0 or "…" indefinitely with no retry or error signal» (R3-001). Un fallo de `GET /roles` o `GET /permissions` muestra error visible y reintento.
+- **S8** — R2-unexplained-test-sentinels: «The S2 test pins the removal of the old simulated data with bare literals — getByText("3") for the role count and queryByText("1,106") as a regression sentinel — with no comment or derivation». Los valores se derivan del fixture o se nombran, sin literales sueltos.
+- **S9** — R3-002: «`fetchUserMetrics` is written to fail on schema drift, but no test returns HTTP 200 with a malformed metrics payload.» Un 200 con payload inválido muestra el estado de error de métricas.
+- **S10** — Paridad de copy en es, en y pt para las claves nuevas.
+- **S11** — Gate local `make ci` en verde.
+
 ## Tasks
 
 - **T1** — S1, S2 · `src/features/users/types.ts` (`userMetricsSchema`), `api.ts` (`fetchUserMetrics`), `hooks/use-user-metrics.ts`, `users-page.tsx` (KPIs desde `total/active/locked/unverifiedEmail`), `roles-distribution-card.tsx` (barras desde `roleDistribution`) · commit: pendiente de autorización humana
 - **T2** — S3 · `permissions.ts` (`fetchPermissionsTotal`), `hooks/use-permissions-total.ts` (habilitado solo con `permission:read`), `users-page.tsx` (subtítulo con `roles.length` y el total de permisos) · commit: pendiente de autorización humana
 - **T3** — S4 · `users-page.tsx` (estado de carga y `ErrorView` con reintento para las métricas), `roles-distribution-card.tsx` (carga y mensaje de error sin segundo botón de reintento) · commit: pendiente de autorización humana
 - **T4** — S5 · baja de `src/features/users/users-list-metrics.ts`; `es.ts`, `en.ts`, `pt.ts` con `users.list.metrics.loading` y `users.list.metrics.error` · commit: pendiente de autorización humana
-- **T5** — S1-S4 · `users-page.integration.test.tsx` (6 tests nuevos + handlers MSW de `/admin/users/metrics` y `/permissions`) · commit: pendiente de autorización humana
+- **T5** — S1-S4 · `users-page.integration.test.tsx` (6 tests nuevos + handlers MSW de `/admin/users/metrics` y `/permissions`) · commit: c73383d
+- **T6** — S6 · `src/features/users/permissions.ts` (un solo `fetchPermissionsCatalog`), `hooks/use-permission-labels.ts`, `hooks/use-permissions-total.ts` (misma clave de consulta) · commit: ad064b7
+- **T7** — S7, S10 · `users-page.tsx` (contadores del subtítulo con estado de error y reintento; subtítulo sin permisos cuando falta `permission:read`), `es.ts`, `en.ts`, `pt.ts` · commit: ad064b7
+- **T8** — S8, S9 · `users-page.integration.test.tsx` (centinelas nombrados, handler de métricas inválidas, error y reintento de contadores) · commit: ad064b7
+- **T9** — S11 · gate local `make ci` exit 0 y registro en el documento · commit: ad064b7
 
 ## Log
 
@@ -35,3 +48,9 @@ No-objetivos citados: «Gráficos nuevos ni cambios de layout.» · «Cambios en
 - **L8** — Gate local `make ci` (lint + typecheck + test:coverage + build) en verde (exit 0). Suite completa: 129 archivos, 1230 tests (6 nuevos sobre los 1224 previos). `users-page.integration.test.tsx`: 37/37.
 - **L9** — `Risk: none`: no hay datos irreversibles, ni seguridad, ni contratos consumidos por otros (los cambios en `api.ts`, `types.ts` y `permissions.ts` son exportaciones nuevas y aditivas), ni concurrencia, ni entrega; los tests nuevos pinchan cada criterio. Verificación inline: RED observado, GREEN, `make ci` exit 0.
 - **L10** — Sin commit: AGENTS.md exige autorización humana explícita para el commit exacto después de ver el diff. Cierre pendiente de esa autorización.
+- **L11** — Autorización humana: «ok perfecto, vamos con comit push y pr entonces». Commit `c73383d` (13 archivos, +381 −53) en `feature/122-consumir-metricas-reales-usuarios`, push con upstream y PR #160 a `develop`; board `ui-user` #6 → `In Review`.
+- **L12** — CI del PR #160 en verde: `commitlint` 12s, `quality-gates` 2m7s, `e2e` 48s, `Preview build` 29s.
+- **L13** — Revisión nativa (RDD encendido): linaje `review-c7930d16d976d4a0`, tier `medium`, 4 lentes (`review-risk`, `review-resilience`, `review-readability`, `review-reliability`), 13 archivos, 434 líneas, presupuesto de corrección 200. Primer intento de captura bloqueado por generación: `nan/glm5.3` agotó 32768 tokens de salida razonando en `review-readability` (`stopReason: length`, `prepared_reviewers: 0`, `submitted_reviewers: 0`, sin veredicto admitido, `mutation_performed: false`); STATUS fresca reofreció el mismo grupo y se relanzó una vez: los 4 revisores emitieron veredicto, el linaje quedó **approved** y el acknowledgement exacto quemó la autoridad (`gentle-ai.review-acknowledged/v1`, revisión consumida `sha256:30d5ba5b30ecafabb7254f35a6daae297dc001e389baa82e118b88b2bdf82e2e`). 6 hallazgos advisory no bloqueantes (R2-duplicated-permissions-request, R2-permissions-total-placeholder-conflation, R2-unexplained-test-sentinels, R3-001, R3-002, R4-permissions-error-silent).
+- **L14** — Orden humana: «corregimos todos los hallazgos, commit y push». Se agregan S6-S11 y T6-T9; la corrección se delega a un writer por backstop de contexto, con verificación y commit a cargo del padre.
+- **L15** — Writer `gentle-ai-worker` (tarea `mxytgdss-1-awd3`): S6 una sola `fetchPermissionsCatalog` con URL nombrada y clave `PERMISSIONS_CATALOG_QUERY_KEY` compartida por etiquetas y contador; S7/S10 subtítulo con error y reintento que refresca solo lo fallido; S8 centinelas derivados (`DISTRIBUTED_ROLE_COUNT`) y nombrados (`RETIRED_SIMULATED_ROLE_COUNT`); S9 test de 200 con payload de métricas inválido (ya pasaba antes: el defecto era falta de cobertura, no de comportamiento). RED observado en el test S7 (sin alerta para `/roles` + `/permissions` fallidos); GREEN 71/71 en `users-page` + `users-detail-page`.
+- **L16** — Cierre del padre: se agregó el subtítulo sin permisos cuando la sesión no tiene `permission:read` (`list.subtitleNoPermissions` en es/en/pt), con lo que el caso «no autorizado» deja de mostrar «…». `pnpm lint` y `pnpm typecheck` en verde; `make ci` exit 0; commit `ad064b7` (`fix(users): show counter errors in list header`, 8 archivos, +123 −45). Slice acumulado: 554 líneas en 2 commits, publicados en el mismo PR #160 por pedido humano.
