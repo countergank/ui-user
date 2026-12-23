@@ -25,11 +25,11 @@ Source: contrato del API confirmado en este repo y en `countergank/api-user`.
 
 ## Tasks
 
-- **T1** — S1, S2 · `src/features/audit/types.ts`, `api.ts`, `format.ts`, `hooks/use-audit-logs.ts` · commit: pendiente de autorización humana
-- **T2** — S1, S3, S4, S5 · `src/features/users/recent-audit-card.tsx` · commit: pendiente de autorización humana
-- **T3** — S2, S3, S4 · `src/features/users/users-detail/activity-card.tsx`, `users-detail-page.tsx` · commit: pendiente de autorización humana
-- **T4** — S4, S6, S7 · `src/lib/i18n/locales/{es,en,pt}.ts` · commit: pendiente de autorización humana
-- **T5** — S1-S7 · tests: `src/features/audit/format.test.ts`, `src/features/users/recent-audit-card.integration.test.tsx`, `src/features/users/users-detail/activity-card.integration.test.tsx` y handlers MSW en los tests de página existentes · commit: pendiente de autorización humana
+- **T1** — S1, S2 · `src/features/audit/types.ts`, `api.ts`, `format.ts`, `hooks/use-audit-logs.ts` · commit: 4280ebf
+- **T2** — S1, S3, S4, S5 · `src/features/users/recent-audit-card.tsx` · commit: 4280ebf
+- **T3** — S2, S3, S4 · `src/features/users/users-detail/activity-card.tsx`, `users-detail-page.tsx` · commit: d5414cb
+- **T4** — S4, S6, S7 · `src/lib/i18n/locales/{es,en,pt}.ts` · commit: 4280ebf
+- **T5** — S1-S7 · tests: `src/features/audit/format.test.ts`, `src/features/users/recent-audit-card.integration.test.tsx`, `src/features/users/users-detail/activity-card.integration.test.tsx` y handlers MSW en los tests de página existentes · commit: 4280ebf (listado) + d5414cb (detalle)
 
 ## Log
 
@@ -70,3 +70,4 @@ Source: contrato del API confirmado en este repo y en `countergank/api-user`.
 - **L10** — `Risk: none`: no hay datos irreversibles, ni seguridad (la consulta se habilita solo con `audit:read` y el endpoint ya exige ese permiso), ni contratos consumidos por otros (todo lo nuevo es aditivo: `src/features/audit/` y claves de i18n nuevas; se quitaron solo las claves `list.side.audit.m2..m45` que usaba la tarjeta hardcodeada), ni concurrencia, ni entrega; los tests nuevos pinchan cada criterio. Verificación inline: RED observado, GREEN y `make ci` exit 0.
 - **L11** — Sin commit: AGENTS.md exige autorización humana explícita para el commit exacto después de ver el diff. Cierre pendiente de esa autorización.
 - **L12** — RDD encendido (`assess` → `rddLine: on`, `risk: medium`, `nativeReviewOutcome: unknown`): el assess nativo no pudo evaluar el candidato porque hay archivos sin trackear y requieren declaración explícita (`gentle-ai review status --contract gentle-ai.review-integration`); la revisión nativa queda para cuando el humano autorice el commit de la unidad de trabajo.
+- **L13** — Autorización humana: «Authorize the two commits as proposed». Slice 1 `4280ebf` (`feat(audit): consume audit logs in the users list card`, 12 archivos, +530 −52): módulo `audit`, tarjeta del listado, locales, tests de la tarjeta y handler MSW de `users-page`, más este documento. Slice 2 `d5414cb` (`feat(users): feed the detail activity card from audit logs`, 6 archivos, +296 −8): `activity-card`, `users-detail-page` y los tres tests de detalle. Frontera de slices: 582 + 304 líneas autoradas (886 en total sobre `origin/develop`), por encima de la guía de ~400 por commit; queda registrada acá y la forma de entrega (PR único o encadenado) se decide al publicar.
