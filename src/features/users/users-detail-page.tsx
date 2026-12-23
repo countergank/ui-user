@@ -74,7 +74,7 @@ export function UsersDetailPage() {
             <div className="flex min-w-0 flex-col gap-6">
               <AdminActionsCard user={user.data} />
               <AccountStatusCard user={user.data} />
-              <ActivityCard />
+              <ActivityCard userId={user.data.id} />
             </div>
           </div>
         </>

@@ -26,6 +26,25 @@ const USER_RESEND_VERIFICATION_URL = `${USER_URL}/resend-verification`;
 const USER_CHANGE_EMAIL_URL = `${USER_URL}/change-email`;
 const SESSIONS_URL = `${USER_URL}/sessions`;
 const PERMISSIONS_CATALOG_URL = "https://test.invalid/permissions";
+const AUDIT_LOGS_URL = "https://test.invalid/admin/audit-logs";
+
+const ACTIVITY_AUDIT = {
+  data: [
+    {
+      id: "a1",
+      userId: "u1",
+      action: "user.update",
+      resource: "user",
+      statusCode: 200,
+      duration: 63,
+      createdAt: "2024-06-02T10:00:00.000Z",
+    },
+  ],
+  total: 1,
+  page: 1,
+  limit: 5,
+  totalPages: 1,
+};
 
 const tUsers = i18n.getFixedT(null, "users");
 const tCommon = i18n.getFixedT(null, "common");
@@ -140,6 +159,7 @@ const server = setupServer(
   http.get(USER_URL, () => HttpResponse.json(USER)),
   http.get(SESSIONS_URL, () => HttpResponse.json(SESSIONS)),
   http.get(PERMISSIONS_CATALOG_URL, () => HttpResponse.json(PERMISSIONS_CATALOG)),
+  http.get(AUDIT_LOGS_URL, () => HttpResponse.json(ACTIVITY_AUDIT)),
 );
 
 beforeAll(() => {
@@ -396,13 +416,14 @@ describe("user detail — loaded user", () => {
     expect(screen.queryByText(tUsers("detail.permissions.count", { count: 1 }))).toBeNull();
   });
 
-  it("renders the remaining placeholders and keeps the toggle wired (S4–S8)", async () => {
+  it("renders the real activity instead of the placeholder and keeps the toggle wired (S4–S8)", async () => {
     server.use(http.get(USER_URL, () => HttpResponse.json({ ...USER, emailVerified: false })));
     renderPage();
     await screen.findByText("Ada Lovelace");
     await screen.findByText(tUsers("detail.sessions.deviceCount", { count: 2 }));
+    await screen.findByText("user.update");
 
-    expect(screen.getAllByText("—")).toHaveLength(1);
+    expect(screen.queryByText("—")).toBeNull();
 
     const deleteButton = screen.getByRole("button", {
       name: new RegExp(`^${escapeRegExp(tUsers("detail.adminActions.delete"))} `),
