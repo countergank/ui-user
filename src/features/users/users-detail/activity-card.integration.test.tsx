@@ -172,11 +172,35 @@ describe("activity card — MSW", () => {
     expect(viewAll).toHaveAttribute("title", tUsers("detail.activity.viewerPending"));
   });
 
+  it("refetches the activity when the refresh button is pressed (S8)", async () => {
+    let call = 0;
+    server.use(
+      http.get(AUDIT_URL, () => {
+        call += 1;
+        auditRequests += 1;
+
+        return HttpResponse.json(
+          call === 1
+            ? PAGE
+            : { ...PAGE, data: [{ ...ENTRIES[0], id: "a2", action: "user.unlock" }] },
+        );
+      }),
+    );
+
+    renderCard();
+    await screen.findByText("user.update");
+    await userEvent.click(screen.getByRole("button", { name: tUsers("detail.activity.refresh") }));
+
+    expect(await screen.findByText("user.unlock")).toBeInTheDocument();
+    expect(auditRequests).toBe(2);
+  });
+
   it("never requests the audit without audit:read and says so (S7)", async () => {
     renderCard(["user:read"]);
 
     expect(await screen.findByText(tUsers("detail.activity.forbidden"))).toBeInTheDocument();
     expect(auditRequests).toBe(0);
+    expect(screen.queryByRole("button", { name: tUsers("detail.activity.refresh") })).toBeNull();
   });
 
   it("has no accessibility violations", async () => {

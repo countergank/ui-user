@@ -23,6 +23,10 @@ Source: contrato del API confirmado en este repo y en `countergank/api-user`.
 
 - **S7** — `GET /admin/audit-logs` → `{ data, total, page, limit, totalPages }`; cada entrada trae `id`, `action`, `resource`, `createdAt` y opcionales `userId`, `statusCode`, `duration`. El endpoint exige `audit:read`, así que sin ese permiso la consulta no se dispara.
 
+Source: pedido del humano en la sesión, citado literalmente, con la aclaración de alcance que eligió en la misma ronda.
+
+- **S8** — «le agregaria un boton de actualizar al card» — aclarado: «Las dos tarjetas de auditoría» (`RecentAuditCard` y `ActivityCard`) y «En el mismo PR #161». Cada tarjeta refresca su propia consulta (`refetch`) con `ListRefreshButton` reutilizado, el botón se oculta cuando la sesión no tiene `audit:read` y no gira en la carga inicial.
+
 ## Tasks
 
 - **T1** — S1, S2 · `src/features/audit/types.ts`, `api.ts`, `format.ts`, `hooks/use-audit-logs.ts` · commit: 4280ebf
@@ -30,6 +34,8 @@ Source: contrato del API confirmado en este repo y en `countergank/api-user`.
 - **T3** — S2, S3, S4 · `src/features/users/users-detail/activity-card.tsx`, `users-detail-page.tsx` · commit: d5414cb
 - **T4** — S4, S6, S7 · `src/lib/i18n/locales/{es,en,pt}.ts` · commit: 4280ebf
 - **T5** — S1-S7 · tests: `src/features/audit/format.test.ts`, `src/features/users/recent-audit-card.integration.test.tsx`, `src/features/users/users-detail/activity-card.integration.test.tsx` y handlers MSW en los tests de página existentes · commit: 4280ebf (listado) + d5414cb (detalle)
+- **T6** — S8 · `src/features/users/recent-audit-card.tsx`, `src/features/users/users-detail/activity-card.tsx`, `src/lib/i18n/locales/{es,en,pt}.ts` · commit: pendiente de autorización humana
+- **T7** — S8 · tests de refresco en `recent-audit-card.integration.test.tsx` y `activity-card.integration.test.tsx` · commit: pendiente de autorización humana
 
 ## Log
 
@@ -71,3 +77,4 @@ Source: contrato del API confirmado en este repo y en `countergank/api-user`.
 - **L11** — Sin commit: AGENTS.md exige autorización humana explícita para el commit exacto después de ver el diff. Cierre pendiente de esa autorización.
 - **L12** — RDD encendido (`assess` → `rddLine: on`, `risk: medium`, `nativeReviewOutcome: unknown`): el assess nativo no pudo evaluar el candidato porque hay archivos sin trackear y requieren declaración explícita (`gentle-ai review status --contract gentle-ai.review-integration`); la revisión nativa queda para cuando el humano autorice el commit de la unidad de trabajo.
 - **L13** — Autorización humana: «Authorize the two commits as proposed». Slice 1 `4280ebf` (`feat(audit): consume audit logs in the users list card`, 12 archivos, +530 −52): módulo `audit`, tarjeta del listado, locales, tests de la tarjeta y handler MSW de `users-page`, más este documento. Slice 2 `d5414cb` (`feat(users): feed the detail activity card from audit logs`, 6 archivos, +296 −8): `activity-card`, `users-detail-page` y los tres tests de detalle. Frontera de slices: 582 + 304 líneas autoradas (886 en total sobre `origin/develop`), por encima de la guía de ~400 por commit; queda registrada acá y la forma de entrega (PR único o encadenado) se decide al publicar.
+- **L14** — Pedido humano: «le agregaria un boton de actualizar al card». Aclaración de alcance en la misma ronda: «Las dos tarjetas de auditoría» y «En el mismo PR #161». Se agregan S8, T6 y T7; el commit del slice nuevo queda pendiente de autorización humana.

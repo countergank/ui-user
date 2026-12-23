@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 
+import { ListRefreshButton } from "@/components/data-list/list-refresh-button";
 import { Button } from "@/components/ui/button";
 import { auditEntryMeta } from "@/features/audit/format";
 import { useAuditLogs } from "@/features/audit/hooks/use-audit-logs";
@@ -20,8 +21,8 @@ interface ActivityCardProps {
  * @param userId - the user whose trail is shown; it travels as the `userId` filter of
  * `GET /admin/audit-logs`.
  * @returns The activity card of the admin detail, fed by that user's audit entries for
- * `audit:read` holders, with the loading, empty, forbidden and error states; the "Ver todo"
- * shortcut stays disabled until the audit viewer (#47) exists.
+ * `audit:read` holders, with the loading, empty, forbidden and error states and a refresh that
+ * refetches it; the "Ver todo" shortcut stays disabled until the audit viewer (#47) exists.
  */
 export function ActivityCard({ userId }: ActivityCardProps) {
   const { t, i18n } = useTranslation("users");
@@ -34,16 +35,28 @@ export function ActivityCard({ userId }: ActivityCardProps) {
     <SectionCard
       title={t("detail.activity.title")}
       meta={
-        <Button
-          type="button"
-          variant="link"
-          size="sm"
-          className="h-auto p-0 text-xs"
-          disabled
-          title={t("detail.activity.viewerPending")}
-        >
-          {t("detail.activity.viewAll")}
-        </Button>
+        <div className="flex items-center gap-1">
+          {canRead ? (
+            <ListRefreshButton
+              label={t("detail.activity.refresh")}
+              isRefreshing={audit.isRefetching}
+              className="h-7 w-7"
+              onRefresh={() => {
+                void audit.refetch();
+              }}
+            />
+          ) : null}
+          <Button
+            type="button"
+            variant="link"
+            size="sm"
+            className="h-auto p-0 text-xs"
+            disabled
+            title={t("detail.activity.viewerPending")}
+          >
+            {t("detail.activity.viewAll")}
+          </Button>
+        </div>
       }
     >
       {!canRead || isForbiddenError(audit.error) ? (

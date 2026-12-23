@@ -502,6 +502,7 @@ export const pt: {
           error: "Não foi possível carregar a auditoria.",
           empty: "Sem atividade de auditoria.",
           forbidden: "Sem permissão para ver a auditoria.",
+          refresh: "Atualizar auditoria",
         },
       },
       pageShort: "pág",
@@ -770,6 +771,7 @@ export const pt: {
         error: "Não foi possível carregar a atividade.",
         empty: "Sem atividade de auditoria.",
         forbidden: "Sem permissão para ver a auditoria.",
+        refresh: "Atualizar atividade",
       },
     },
     create: {

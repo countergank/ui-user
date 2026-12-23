@@ -481,6 +481,7 @@ export const en = {
           error: "The audit could not be loaded.",
           empty: "No audit activity yet.",
           forbidden: "You cannot read the audit trail.",
+          refresh: "Refresh audit",
         },
       },
       pageShort: "page",
@@ -748,6 +749,7 @@ export const en = {
         error: "The activity could not be loaded.",
         empty: "No audit activity yet.",
         forbidden: "You cannot read the audit trail.",
+        refresh: "Refresh activity",
       },
     },
     create: {

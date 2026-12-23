@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 
+import { ListRefreshButton } from "@/components/data-list/list-refresh-button";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { auditEntryMeta } from "@/features/audit/format";
@@ -53,7 +54,8 @@ function AuditRow({ entry, language }: AuditRowProps) {
 /**
  * @returns The recent-audit side card of the users list, fed by the last entries of
  * `GET /admin/audit-logs` for `audit:read` holders, with the loading, empty, forbidden and error
- * states; the "Ver todo" shortcut stays disabled until the audit viewer (#47) exists.
+ * states and a refresh that refetches it; the "Ver todo" shortcut stays disabled until the audit
+ * viewer (#47) exists.
  */
 export function RecentAuditCard() {
   const { t, i18n } = useTranslation("users");
@@ -67,16 +69,28 @@ export function RecentAuditCard() {
       <CardContent className="flex flex-col gap-3 pt-6">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-medium">{t("list.side.audit.title")}</h2>
-          <Button
-            type="button"
-            variant="link"
-            size="sm"
-            className="h-auto p-0 font-mono text-[11px] text-muted-foreground"
-            disabled
-            title={t("list.side.audit.viewerPending")}
-          >
-            {t("list.side.audit.seeAll")}
-          </Button>
+          <div className="flex items-center gap-1">
+            {canRead ? (
+              <ListRefreshButton
+                label={t("list.side.audit.refresh")}
+                isRefreshing={audit.isRefetching}
+                className="h-7 w-7"
+                onRefresh={() => {
+                  void audit.refetch();
+                }}
+              />
+            ) : null}
+            <Button
+              type="button"
+              variant="link"
+              size="sm"
+              className="h-auto p-0 font-mono text-[11px] text-muted-foreground"
+              disabled
+              title={t("list.side.audit.viewerPending")}
+            >
+              {t("list.side.audit.seeAll")}
+            </Button>
+          </div>
         </div>
         {!canRead || isForbiddenError(audit.error) ? (
           <p role="alert" className="text-xs text-muted-foreground">

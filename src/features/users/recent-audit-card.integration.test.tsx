@@ -181,11 +181,35 @@ describe("recent audit card — MSW", () => {
     expect(seeAll).toHaveAttribute("title", tUsers("list.side.audit.viewerPending"));
   });
 
+  it("refetches the audit when the refresh button is pressed (S8)", async () => {
+    let call = 0;
+    server.use(
+      http.get(AUDIT_URL, () => {
+        call += 1;
+        auditRequests += 1;
+
+        return HttpResponse.json(
+          call === 1
+            ? PAGE
+            : { ...PAGE, data: [{ ...ENTRIES[0], id: "a3", action: "user.create" }] },
+        );
+      }),
+    );
+
+    renderCard();
+    await screen.findByText("user.delete");
+    await userEvent.click(screen.getByRole("button", { name: tUsers("list.side.audit.refresh") }));
+
+    expect(await screen.findByText("user.create")).toBeInTheDocument();
+    expect(auditRequests).toBe(2);
+  });
+
   it("never requests the audit without audit:read and says so (S7)", async () => {
     renderCard(["user:read"]);
 
     expect(await screen.findByText(tUsers("list.side.audit.forbidden"))).toBeInTheDocument();
     expect(auditRequests).toBe(0);
+    expect(screen.queryByRole("button", { name: tUsers("list.side.audit.refresh") })).toBeNull();
   });
 
   it("has no accessibility violations", async () => {

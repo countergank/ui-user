@@ -502,6 +502,7 @@ export const es: {
           error: "No se pudo cargar la auditoría.",
           empty: "Sin actividad de auditoría.",
           forbidden: "Sin permiso para ver la auditoría.",
+          refresh: "Actualizar auditoría",
         },
       },
       pageShort: "pág",
@@ -770,6 +771,7 @@ export const es: {
         error: "No se pudo cargar la actividad.",
         empty: "Sin actividad de auditoría.",
         forbidden: "Sin permiso para ver la auditoría.",
+        refresh: "Actualizar actividad",
       },
     },
     create: {
