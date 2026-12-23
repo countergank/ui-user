@@ -1,53 +1,108 @@
 import { useTranslation } from "react-i18next";
 
+import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { auditEntryMeta } from "@/features/audit/format";
+import { useAuditLogs } from "@/features/audit/hooks/use-audit-logs";
+import type { AuditLogEntryDTO } from "@/features/audit/types";
+import { isForbiddenError } from "@/features/authorization/forbidden";
+import { useCan } from "@/features/authorization/hooks/use-can";
+import { PERMISSIONS } from "@/features/authorization/permissions";
 
-const AUDIT_ROWS = [
-  { action: "user.update", meta: "user · 200 · 84ms", time: "list.side.audit.m2" },
-  { action: "auth.logout-all", meta: "session · 204 · 41ms", time: "list.side.audit.m6" },
-  { action: "role.update.permissions", meta: "role · 200 · 96ms", time: "list.side.audit.m14" },
-  { action: "user.unlock", meta: "user · 200 · 63ms", time: "list.side.audit.m21" },
-  { action: "parameter.update", meta: "parameter · 200 · 58ms", time: "list.side.audit.m38" },
-  { action: "email.send", meta: "email · 202 · 412ms", time: "list.side.audit.m45" },
-] as const;
+import { formatRelative } from "./users-detail/format";
 
-const DOT_TONES = [
-  "bg-success",
-  "bg-success",
-  "bg-accent-foreground",
-  "bg-warning",
-  "bg-warning",
-  "bg-info",
-] as const;
+const RECENT_AUDIT_LIMIT = 6;
 
+function toneOf(statusCode: number | null | undefined): string {
+  if (statusCode === null || statusCode === undefined) {
+    return "bg-accent-foreground";
+  }
+  if (statusCode >= 500) {
+    return "bg-destructive";
+  }
+  if (statusCode >= 400) {
+    return "bg-warning";
+  }
+
+  return "bg-success";
+}
+
+interface AuditRowProps {
+  entry: AuditLogEntryDTO;
+  language: string;
+}
+
+function AuditRow({ entry, language }: AuditRowProps) {
+  return (
+    <div className="flex items-center gap-2.5">
+      <span
+        aria-hidden="true"
+        className={`h-1.5 w-1.5 shrink-0 rounded-full ${toneOf(entry.statusCode)}`}
+      />
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="truncate font-mono text-xs">{entry.action}</span>
+        <span className="truncate text-[11px] text-muted-foreground">{auditEntryMeta(entry)}</span>
+      </span>
+      <span className="shrink-0 text-[11px] text-muted-foreground">
+        {formatRelative(entry.createdAt, language)}
+      </span>
+    </div>
+  );
+}
+
+/**
+ * @returns The recent-audit side card of the users list, fed by the last entries of
+ * `GET /admin/audit-logs` for `audit:read` holders, with the loading, empty, forbidden and error
+ * states; the "Ver todo" shortcut stays disabled until the audit viewer (#47) exists.
+ */
 export function RecentAuditCard() {
-  const { t } = useTranslation("users");
+  const { t, i18n } = useTranslation("users");
+  const { t: tCommon } = useTranslation();
+  const canRead = useCan(PERMISSIONS.auditRead);
+  const audit = useAuditLogs({ limit: RECENT_AUDIT_LIMIT }, canRead);
+  const entries = audit.data?.data ?? [];
 
   return (
     <Card className="border-panel-border bg-panel text-panel-foreground">
       <CardContent className="flex flex-col gap-3 pt-6">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-medium">{t("list.side.audit.title")}</h2>
-          <span
-            className="font-mono text-[11px] text-muted-foreground"
-            title={`${t("list.side.audit.seeAll")} · ${t("list.pendingFeature")}`}
+          <Button
+            type="button"
+            variant="link"
+            size="sm"
+            className="h-auto p-0 font-mono text-[11px] text-muted-foreground"
+            disabled
+            title={t("list.side.audit.viewerPending")}
           >
             {t("list.side.audit.seeAll")}
-          </span>
+          </Button>
         </div>
-        {AUDIT_ROWS.map((row, index) => (
-          <div key={row.action} className="flex items-center gap-2.5">
-            <span
-              aria-hidden="true"
-              className={`h-1.5 w-1.5 shrink-0 rounded-full ${DOT_TONES[index % DOT_TONES.length]}`}
-            />
-            <span className="flex min-w-0 flex-1 flex-col">
-              <span className="truncate font-mono text-xs">{row.action}</span>
-              <span className="truncate text-[11px] text-muted-foreground">{row.meta}</span>
-            </span>
-            <span className="shrink-0 text-[11px] text-muted-foreground">{t(row.time)}</span>
+        {!canRead || isForbiddenError(audit.error) ? (
+          <p role="alert" className="text-xs text-muted-foreground">
+            {t("list.side.audit.forbidden")}
+          </p>
+        ) : audit.isPending ? (
+          <output className="text-xs text-muted-foreground">{t("list.side.audit.loading")}</output>
+        ) : audit.isError ? (
+          <div role="alert" className="flex flex-col items-start gap-2">
+            <p className="text-xs text-muted-foreground">{t("list.side.audit.error")}</p>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                void audit.refetch();
+              }}
+            >
+              {tCommon("error.retry")}
+            </Button>
           </div>
-        ))}
+        ) : entries.length === 0 ? (
+          <p className="text-xs text-muted-foreground">{t("list.side.audit.empty")}</p>
+        ) : (
+          entries.map((entry) => <AuditRow key={entry.id} entry={entry} language={i18n.language} />)
+        )}
       </CardContent>
     </Card>
   );
