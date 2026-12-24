@@ -21,6 +21,24 @@ const USERS_URL = "https://test.invalid/admin/users";
 const ROLES_URL = "https://test.invalid/roles";
 const METRICS_URL = "https://test.invalid/admin/users/metrics";
 const PERMISSIONS_URL = "https://test.invalid/permissions";
+const AUDIT_LOGS_URL = "https://test.invalid/admin/audit-logs";
+
+const RECENT_AUDIT = {
+  data: [
+    {
+      id: "a1",
+      action: "user.update",
+      resource: "user",
+      statusCode: 200,
+      duration: 84,
+      createdAt: "2024-06-02T10:00:00.000Z",
+    },
+  ],
+  total: 1,
+  page: 1,
+  limit: 6,
+  totalPages: 1,
+};
 
 const ROLES_CATALOG = {
   data: [
@@ -155,6 +173,7 @@ const server = setupServer(
   http.get(ROLES_URL, () => HttpResponse.json(ROLES_CATALOG)),
   http.get(METRICS_URL, () => HttpResponse.json(METRICS)),
   http.get(PERMISSIONS_URL, () => HttpResponse.json(PERMISSIONS_PAGE)),
+  http.get(AUDIT_LOGS_URL, () => HttpResponse.json(RECENT_AUDIT)),
 );
 
 beforeAll(() => {

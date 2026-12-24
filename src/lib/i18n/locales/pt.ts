@@ -121,6 +121,11 @@ export const pt: {
     sample: {
       initialized: "A internacionalização está pronta.",
     },
+    audit: {
+      viewerPending: "O visualizador de auditoria chegará em breve.",
+      empty: "Sem atividade de auditoria.",
+      forbidden: "Sem permissão para ver a auditoria.",
+    },
     ui: {
       close: "Fechar",
       breadcrumb: {
@@ -497,12 +502,9 @@ export const pt: {
         audit: {
           title: "Auditoria recente",
           seeAll: "Ver tudo",
-          m2: "há 2 min",
-          m6: "há 6 min",
-          m14: "há 14 min",
-          m21: "há 21 min",
-          m38: "há 38 min",
-          m45: "há 45 min",
+          loading: "Carregando auditoria…",
+          error: "Não foi possível carregar a auditoria.",
+          refresh: "Atualizar auditoria",
         },
       },
       pageShort: "pág",
@@ -766,6 +768,9 @@ export const pt: {
       activity: {
         title: "Atividade do usuário",
         viewAll: "Ver tudo",
+        loading: "Carregando atividade…",
+        error: "Não foi possível carregar a atividade.",
+        refresh: "Atualizar atividade",
       },
     },
     create: {
