@@ -15,6 +15,7 @@ import { initialSessionState, sessionStore } from "@/lib/session/session-store";
 import { RecentAuditCard } from "./recent-audit-card";
 
 const AUDIT_URL = "https://test.invalid/admin/audit-logs";
+const ME_URL = "https://test.invalid/auth/me";
 const AUDIT_READ = "audit:read";
 const RETIRED_MOCK_ACTION = "parameter.update";
 
@@ -84,16 +85,18 @@ afterAll(() => {
   server.close();
 });
 
-function renderCard(permissions: string[] = [AUDIT_READ]) {
+function renderCard(permissions: string[] | null = [AUDIT_READ]) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  client.setQueryData(permissionsQueryKey, {
-    id: "u1",
-    name: "Ada",
-    lastName: "Lovelace",
-    email: "ada@example.com",
-    role: "admin",
-    permissions,
-  });
+  if (permissions !== null) {
+    client.setQueryData(permissionsQueryKey, {
+      id: "u1",
+      name: "Ada",
+      lastName: "Lovelace",
+      email: "ada@example.com",
+      role: "admin",
+      permissions,
+    });
+  }
 
   return render(
     <QueryClientProvider client={client}>
@@ -147,7 +150,26 @@ describe("recent audit card — MSW", () => {
 
     renderCard();
 
-    expect(await screen.findByText(tUsers("list.side.audit.empty"))).toBeInTheDocument();
+    expect(await screen.findByText(tCommon("audit.empty"))).toBeInTheDocument();
+  });
+
+  it("shows the error state when an entry carries a malformed createdAt (S13)", async () => {
+    server.use(
+      http.get(AUDIT_URL, () =>
+        HttpResponse.json({
+          data: [{ ...ENTRIES[0], createdAt: "not-a-date" }],
+          total: 1,
+          page: 1,
+          limit: 6,
+          totalPages: 1,
+        }),
+      ),
+    );
+
+    renderCard();
+
+    expect(await screen.findByText(tUsers("list.side.audit.error"))).toBeInTheDocument();
+    expect(screen.queryByText("user.delete")).toBeNull();
   });
 
   it("shows an error with a retry that refetches (S6)", async () => {
@@ -178,7 +200,7 @@ describe("recent audit card — MSW", () => {
     const seeAll = screen.getByRole("button", { name: tUsers("list.side.audit.seeAll") });
 
     expect(seeAll).toBeDisabled();
-    expect(seeAll).toHaveAttribute("title", tUsers("list.side.audit.viewerPending"));
+    expect(seeAll).toHaveAttribute("title", tCommon("audit.viewerPending"));
   });
 
   it("refetches the audit when the refresh button is pressed (S8)", async () => {
@@ -207,9 +229,40 @@ describe("recent audit card — MSW", () => {
   it("never requests the audit without audit:read and says so (S7)", async () => {
     renderCard(["user:read"]);
 
-    expect(await screen.findByText(tUsers("list.side.audit.forbidden"))).toBeInTheDocument();
+    expect(await screen.findByText(tCommon("audit.forbidden"))).toBeInTheDocument();
     expect(auditRequests).toBe(0);
     expect(screen.queryByRole("button", { name: tUsers("list.side.audit.refresh") })).toBeNull();
+  });
+
+  it("stays loading, never forbidden, while the permissions query is unresolved (S14)", async () => {
+    let release: () => void = () => undefined;
+    const pending = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    server.use(
+      http.get(ME_URL, async () => {
+        await pending;
+
+        return HttpResponse.json({
+          id: "u1",
+          name: "Ada",
+          lastName: "Lovelace",
+          email: "ada@example.com",
+          role: "admin",
+          permissions: [AUDIT_READ],
+          avatarUrl: null,
+          recoveryCodesRemaining: 5,
+          twoFactorEnabled: null,
+        });
+      }),
+    );
+
+    renderCard(null);
+
+    expect(screen.getByText(tUsers("list.side.audit.loading"))).toBeInTheDocument();
+    expect(screen.queryByText(tCommon("audit.forbidden"))).toBeNull();
+    release();
+    expect(await screen.findByText("user.delete")).toBeInTheDocument();
   });
 
   it("has no accessibility violations", async () => {

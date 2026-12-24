@@ -121,6 +121,11 @@ export const es: {
     sample: {
       initialized: "La internacionalización está lista.",
     },
+    audit: {
+      viewerPending: "El visor de auditoría estará disponible próximamente.",
+      empty: "Sin actividad de auditoría.",
+      forbidden: "Sin permiso para ver la auditoría.",
+    },
     ui: {
       close: "Cerrar",
       breadcrumb: {
@@ -497,11 +502,8 @@ export const es: {
         audit: {
           title: "Auditoría reciente",
           seeAll: "Ver todo",
-          viewerPending: "El visor de auditoría estará disponible próximamente.",
           loading: "Cargando auditoría…",
           error: "No se pudo cargar la auditoría.",
-          empty: "Sin actividad de auditoría.",
-          forbidden: "Sin permiso para ver la auditoría.",
           refresh: "Actualizar auditoría",
         },
       },
@@ -766,11 +768,8 @@ export const es: {
       activity: {
         title: "Actividad del usuario",
         viewAll: "Ver todo",
-        viewerPending: "El visor de auditoría estará disponible próximamente.",
         loading: "Cargando actividad…",
         error: "No se pudo cargar la actividad.",
-        empty: "Sin actividad de auditoría.",
-        forbidden: "Sin permiso para ver la auditoría.",
         refresh: "Actualizar actividad",
       },
     },

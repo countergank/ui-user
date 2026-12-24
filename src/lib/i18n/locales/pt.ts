@@ -121,6 +121,11 @@ export const pt: {
     sample: {
       initialized: "A internacionalização está pronta.",
     },
+    audit: {
+      viewerPending: "O visualizador de auditoria chegará em breve.",
+      empty: "Sem atividade de auditoria.",
+      forbidden: "Sem permissão para ver a auditoria.",
+    },
     ui: {
       close: "Fechar",
       breadcrumb: {
@@ -497,11 +502,8 @@ export const pt: {
         audit: {
           title: "Auditoria recente",
           seeAll: "Ver tudo",
-          viewerPending: "O visualizador de auditoria chegará em breve.",
           loading: "Carregando auditoria…",
           error: "Não foi possível carregar a auditoria.",
-          empty: "Sem atividade de auditoria.",
-          forbidden: "Sem permissão para ver a auditoria.",
           refresh: "Atualizar auditoria",
         },
       },
@@ -766,11 +768,8 @@ export const pt: {
       activity: {
         title: "Atividade do usuário",
         viewAll: "Ver tudo",
-        viewerPending: "O visualizador de auditoria chegará em breve.",
         loading: "Carregando atividade…",
         error: "Não foi possível carregar a atividade.",
-        empty: "Sem atividade de auditoria.",
-        forbidden: "Sem permissão para ver a auditoria.",
         refresh: "Atualizar atividade",
       },
     },

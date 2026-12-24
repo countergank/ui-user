@@ -4,7 +4,7 @@ export const auditLogEntrySchema = z.object({
   id: z.string(),
   action: z.string(),
   resource: z.string(),
-  createdAt: z.string(),
+  createdAt: z.string().datetime({ offset: true }),
   userId: z.string().nullish(),
   statusCode: z.number().nullish(),
   duration: z.number().nullish(),

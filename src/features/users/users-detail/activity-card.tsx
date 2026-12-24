@@ -2,14 +2,13 @@ import { useTranslation } from "react-i18next";
 
 import { ListRefreshButton } from "@/components/data-list/list-refresh-button";
 import { Button } from "@/components/ui/button";
-import { auditEntryMeta } from "@/features/audit/format";
+import { AuditEntryList, auditFeedStateOf } from "@/features/audit/audit-feed";
 import { useAuditLogs } from "@/features/audit/hooks/use-audit-logs";
 import { isForbiddenError } from "@/features/authorization/forbidden";
-import { useCan } from "@/features/authorization/hooks/use-can";
-import { PERMISSIONS } from "@/features/authorization/permissions";
+import { usePermissions } from "@/features/authorization/hooks/use-permissions";
+import { PERMISSIONS, hasPermission } from "@/features/authorization/permissions";
 
 import { SectionCard } from "./detail-section";
-import { formatRelative } from "./format";
 
 const ACTIVITY_AUDIT_LIMIT = 5;
 
@@ -27,9 +26,18 @@ interface ActivityCardProps {
 export function ActivityCard({ userId }: ActivityCardProps) {
   const { t, i18n } = useTranslation("users");
   const { t: tCommon } = useTranslation();
-  const canRead = useCan(PERMISSIONS.auditRead);
+  const { permissions, isLoading: permissionsLoading } = usePermissions();
+  const canRead = hasPermission(permissions, PERMISSIONS.auditRead);
   const audit = useAuditLogs({ limit: ACTIVITY_AUDIT_LIMIT, userId }, canRead);
   const entries = audit.data?.data ?? [];
+  const state = auditFeedStateOf({
+    canRead,
+    permissionsLoading,
+    isPending: audit.isPending,
+    isError: audit.isError,
+    isForbidden: isForbiddenError(audit.error),
+    count: entries.length,
+  });
 
   return (
     <SectionCard
@@ -52,20 +60,20 @@ export function ActivityCard({ userId }: ActivityCardProps) {
             size="sm"
             className="h-auto p-0 text-xs"
             disabled
-            title={t("detail.activity.viewerPending")}
+            title={tCommon("audit.viewerPending")}
           >
             {t("detail.activity.viewAll")}
           </Button>
         </div>
       }
     >
-      {!canRead || isForbiddenError(audit.error) ? (
+      {state === "forbidden" ? (
         <p role="alert" className="text-sm text-panel-subtle">
-          {t("detail.activity.forbidden")}
+          {tCommon("audit.forbidden")}
         </p>
-      ) : audit.isPending ? (
+      ) : state === "loading" ? (
         <output className="text-sm text-panel-subtle">{t("detail.activity.loading")}</output>
-      ) : audit.isError ? (
+      ) : state === "error" ? (
         <div role="alert" className="flex flex-col items-start gap-3">
           <p className="text-sm text-panel-subtle">{t("detail.activity.error")}</p>
           <Button
@@ -79,24 +87,10 @@ export function ActivityCard({ userId }: ActivityCardProps) {
             {tCommon("error.retry")}
           </Button>
         </div>
-      ) : entries.length === 0 ? (
-        <p className="text-sm text-panel-subtle">{t("detail.activity.empty")}</p>
+      ) : state === "empty" ? (
+        <p className="text-sm text-panel-subtle">{tCommon("audit.empty")}</p>
       ) : (
-        <ul className="flex flex-col gap-3">
-          {entries.map((entry) => (
-            <li key={entry.id} className="flex items-center justify-between gap-3">
-              <span className="flex min-w-0 flex-1 flex-col">
-                <span className="truncate font-mono text-xs">{entry.action}</span>
-                <span className="truncate text-[11px] text-muted-foreground">
-                  {auditEntryMeta(entry)}
-                </span>
-              </span>
-              <span className="shrink-0 text-[11px] text-muted-foreground">
-                {formatRelative(entry.createdAt, i18n.language)}
-              </span>
-            </li>
-          ))}
-        </ul>
+        <AuditEntryList entries={entries} language={i18n.language} />
       )}
     </SectionCard>
   );
