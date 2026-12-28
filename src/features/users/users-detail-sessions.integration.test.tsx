@@ -21,6 +21,15 @@ const USER_URL = "https://test.invalid/admin/users/u1";
 const SESSIONS_URL = `${USER_URL}/sessions`;
 const REVOKE_URL = `${SESSIONS_URL}/s2`;
 const LOGOUT_ALL_URL = `${USER_URL}/logout-all`;
+const AUDIT_LOGS_URL = "https://test.invalid/admin/audit-logs";
+
+const ACTIVITY_AUDIT = {
+  data: [],
+  total: 0,
+  page: 1,
+  limit: 5,
+  totalPages: 0,
+};
 
 const tUsers = i18n.getFixedT(null, "users");
 const tCommon = i18n.getFixedT(null, "common");
@@ -116,6 +125,7 @@ class LoadedAvatarImage {
 const server = setupServer(
   http.get(USER_URL, () => HttpResponse.json(USER)),
   http.get(SESSIONS_URL, () => HttpResponse.json(SESSIONS)),
+  http.get(AUDIT_LOGS_URL, () => HttpResponse.json(ACTIVITY_AUDIT)),
 );
 
 beforeAll(() => {

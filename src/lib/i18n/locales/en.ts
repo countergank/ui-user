@@ -101,6 +101,11 @@ export const en = {
     sample: {
       initialized: "Internationalization is ready.",
     },
+    audit: {
+      viewerPending: "The audit viewer is coming soon.",
+      empty: "No audit activity yet.",
+      forbidden: "You cannot read the audit trail.",
+    },
     ui: {
       close: "Close",
       breadcrumb: {
@@ -476,12 +481,9 @@ export const en = {
         audit: {
           title: "Recent audit",
           seeAll: "See all",
-          m2: "2 min ago",
-          m6: "6 min ago",
-          m14: "14 min ago",
-          m21: "21 min ago",
-          m38: "38 min ago",
-          m45: "45 min ago",
+          loading: "Loading audit…",
+          error: "The audit could not be loaded.",
+          refresh: "Refresh audit",
         },
       },
       pageShort: "page",
@@ -744,6 +746,9 @@ export const en = {
       activity: {
         title: "User activity",
         viewAll: "View all",
+        loading: "Loading activity…",
+        error: "The activity could not be loaded.",
+        refresh: "Refresh activity",
       },
     },
     create: {

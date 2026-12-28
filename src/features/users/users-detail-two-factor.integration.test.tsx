@@ -19,6 +19,15 @@ import { UsersDetailPage } from "./users-detail-page";
 const USER_URL = "https://test.invalid/admin/users/u1";
 const SESSIONS_URL = `${USER_URL}/sessions`;
 const RESET_TWO_FACTOR_URL = `${USER_URL}/2fa`;
+const AUDIT_LOGS_URL = "https://test.invalid/admin/audit-logs";
+
+const ACTIVITY_AUDIT = {
+  data: [],
+  total: 0,
+  page: 1,
+  limit: 5,
+  totalPages: 0,
+};
 
 const tUsers = i18n.getFixedT(null, "users");
 
@@ -81,6 +90,7 @@ const server = setupServer(
     return HttpResponse.json(USER);
   }),
   http.get(SESSIONS_URL, () => HttpResponse.json([])),
+  http.get(AUDIT_LOGS_URL, () => HttpResponse.json(ACTIVITY_AUDIT)),
   http.delete(RESET_TWO_FACTOR_URL, async ({ request }) => {
     deleteCount += 1;
     deleteBodyText = await request.text();
