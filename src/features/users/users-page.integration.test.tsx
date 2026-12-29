@@ -634,8 +634,14 @@ describe("users page — export CSV (123)", () => {
     URL.revokeObjectURL = statics.revokeObjectURL;
   }
 
-  function blobText(blob: Blob): Promise<string> {
-    return new Promise<string>((resolve, reject) => {
+  async function blobText(blob: Blob): Promise<string> {
+    const readable: { text?: () => Promise<string> } = blob;
+
+    if (typeof readable.text === "function") {
+      return await readable.text();
+    }
+
+    return await new Promise<string>((resolve, reject) => {
       const reader = new FileReader();
       reader.onload = () => {
         if (typeof reader.result === "string") {
