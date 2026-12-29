@@ -1,16 +1,24 @@
-import type { ListParamsConfig } from "@/components/data-list/params";
+import type { FilterSpec, ListParamsConfig } from "@/components/data-list/params";
 
+export const AUDIT_FILTER_KEYS = [
+  "action",
+  "resource",
+  "userId",
+  "ipAddress",
+  "from",
+  "to",
+] as const;
+
+export type AuditFilterKey = (typeof AUDIT_FILTER_KEYS)[number];
+
+/**
+ * The audit endpoint sorts newest first and accepts no sort parameter, so no field is sortable
+ * in the table; the shared list-params contract still requires a default ordering.
+ */
 export const AUDIT_LOGS_LIST_PARAMS: ListParamsConfig = {
   limit: 20,
-  sortFields: ["createdAt"],
+  sortFields: [],
   defaultSortBy: "createdAt",
   defaultSortOrder: "desc",
-  filters: [
-    { name: "action" },
-    { name: "resource" },
-    { name: "userId" },
-    { name: "ipAddress" },
-    { name: "from" },
-    { name: "to" },
-  ],
+  filters: AUDIT_FILTER_KEYS.map((name): FilterSpec => ({ name })),
 };

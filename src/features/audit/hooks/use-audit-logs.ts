@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { type AuditLogsQuery, fetchAuditLogs } from "../api";
+import { AUDIT_FILTER_KEYS } from "../audit-logs-config";
 
 export const AUDIT_LOGS_QUERY_KEY = ["admin", "audit-logs"] as const;
 
@@ -13,13 +14,8 @@ export function auditLogsQueryKey(query: AuditLogsQuery) {
   return [
     ...AUDIT_LOGS_QUERY_KEY,
     query.limit,
-    query.userId ?? null,
     query.page ?? null,
-    query.action ?? null,
-    query.resource ?? null,
-    query.from ?? null,
-    query.to ?? null,
-    query.ipAddress ?? null,
+    ...AUDIT_FILTER_KEYS.map((key) => query[key] ?? null),
   ] as const;
 }
 

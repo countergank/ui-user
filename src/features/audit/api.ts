@@ -1,6 +1,7 @@
 import type { ListParams } from "@/components/data-list/params";
 import { httpClient } from "@/lib/session/session";
 
+import { AUDIT_FILTER_KEYS } from "./audit-logs-config";
 import { type PaginatedAuditLogs, paginatedAuditLogsSchema } from "./types";
 
 export const AUDIT_LOGS_PATH = "/admin/audit-logs";
@@ -22,16 +23,13 @@ export interface AuditLogsQuery {
  * travels only when the URL carries it.
  */
 export function auditLogsQueryFromListParams(params: ListParams): AuditLogsQuery {
-  return {
-    limit: params.limit,
-    page: params.page,
-    userId: params.filters.userId,
-    action: params.filters.action,
-    resource: params.filters.resource,
-    from: params.filters.from,
-    to: params.filters.to,
-    ipAddress: params.filters.ipAddress,
-  };
+  const query: AuditLogsQuery = { limit: params.limit, page: params.page };
+
+  for (const key of AUDIT_FILTER_KEYS) {
+    query[key] = params.filters[key];
+  }
+
+  return query;
 }
 
 /**

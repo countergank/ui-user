@@ -15,13 +15,13 @@ import { PERMISSIONS } from "@/features/authorization/permissions";
 
 import { auditLogsQueryFromListParams } from "./api";
 import { AuditLogDetailSheet } from "./audit-log-detail-sheet";
-import { AUDIT_LOGS_LIST_PARAMS } from "./audit-logs-config";
+import { AUDIT_LOGS_LIST_PARAMS, type AuditFilterKey } from "./audit-logs-config";
 import { auditStatusTone, formatAuditDate } from "./format";
 import { useAuditLogs } from "./hooks/use-audit-logs";
 import type { AuditLogEntryDTO } from "./types";
 
 interface TextFilterSpec {
-  name: "action" | "resource" | "userId" | "ipAddress";
+  name: Extract<AuditFilterKey, "action" | "resource" | "userId" | "ipAddress">;
   labelKey:
     | "audit.filters.action"
     | "audit.filters.resource"
@@ -50,6 +50,10 @@ export function AuditLogsPage() {
   const logs = useAuditLogs(auditLogsQueryFromListParams(params), canRead);
   const language = i18nInstance.language;
   const rows = logs.data?.data ?? [];
+
+  if (!canRead) {
+    return null;
+  }
 
   const columns: readonly DataTableColumn<AuditLogEntryDTO>[] = [
     {
@@ -136,7 +140,7 @@ export function AuditLogsPage() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-1">
           <h1 className="font-display text-2xl font-semibold tracking-tight">{t("audit.title")}</h1>
-          {logs.isPending && canRead ? (
+          {logs.isPending ? (
             <p aria-live="polite" className="text-sm text-muted-foreground">
               {t("audit.loading")}
             </p>
@@ -162,6 +166,9 @@ export function AuditLogsPage() {
                   void logs.refetch();
                 }}
               />
+              <Button type="button" variant="outline" size="sm" onClick={clearFilters}>
+                {t("audit.filters.clear")}
+              </Button>
             </div>
           ) : (
             <>
@@ -206,7 +213,7 @@ export function AuditLogsPage() {
                 rows={rows}
                 rowKey={(entry) => entry.id}
                 caption={t("audit.title")}
-                isLoading={logs.isPending && canRead}
+                isLoading={logs.isPending}
                 empty={
                   <p className="py-8 text-center text-sm text-muted-foreground">
                     {t("audit.empty")}

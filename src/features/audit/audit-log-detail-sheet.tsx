@@ -13,6 +13,12 @@ import {
 import { formatAuditDate } from "./format";
 import type { AuditLogEntryDTO } from "./types";
 
+/**
+ * How long the copy action keeps its `copied`/`failed` label before returning to idle; the tests
+ * advance their timers by this constant instead of a hard-coded number.
+ */
+export const COPY_REVERT_MS = 2000;
+
 interface AuditLogDetailSheetProps {
   entry: AuditLogEntryDTO | null;
   open: boolean;
@@ -80,7 +86,7 @@ export function AuditLogDetailSheet({ entry, open, onOpenChange }: AuditLogDetai
       if (mounted.current) {
         setCopyState("idle");
       }
-    }, 2000);
+    }, COPY_REVERT_MS);
   }
 
   function handleCopy(): void {
@@ -88,8 +94,17 @@ export function AuditLogDetailSheet({ entry, open, onOpenChange }: AuditLogDetai
       return;
     }
     const correlationId = entry.correlationId;
+    const clipboard = navigator.clipboard as
+      | { writeText?: (text: string) => Promise<void> }
+      | undefined;
 
-    navigator.clipboard.writeText(correlationId).then(
+    if (clipboard?.writeText === undefined) {
+      setCopyState("failed");
+      revertCopyStateLater();
+      return;
+    }
+
+    clipboard.writeText(correlationId).then(
       () => {
         if (!mounted.current) {
           return;

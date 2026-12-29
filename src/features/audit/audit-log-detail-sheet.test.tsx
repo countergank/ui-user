@@ -4,8 +4,9 @@ import { describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
 
 import { i18n } from "@/lib/i18n";
+import { stubNavigatorClipboard as stubClipboard } from "@/test/clipboard";
 
-import { AuditLogDetailSheet } from "./audit-log-detail-sheet";
+import { AuditLogDetailSheet, COPY_REVERT_MS } from "./audit-log-detail-sheet";
 import type { AuditLogEntryDTO } from "./types";
 
 const tOps = i18n.getFixedT(null, "ops");
@@ -27,18 +28,6 @@ const ENTRY: AuditLogEntryDTO = {
   businessContext: { actor: "admin" },
   metadata: { source: "console" },
 };
-
-function stubClipboard(writeText: ReturnType<typeof vi.fn>) {
-  const originalClipboard = navigator.clipboard;
-  Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
-
-  return () => {
-    Object.defineProperty(navigator, "clipboard", {
-      value: originalClipboard,
-      configurable: true,
-    });
-  };
-}
 
 function renderSheet(entry: AuditLogEntryDTO | null = ENTRY) {
   return render(
@@ -124,6 +113,24 @@ describe("AuditLogDetailSheet", () => {
     }
   });
 
+  it("shows the copy failure label when the clipboard API is unavailable", async () => {
+    const user = userEvent.setup();
+    const restoreClipboard = stubClipboard();
+
+    try {
+      renderSheet();
+      const sheet = await screen.findByRole("dialog");
+
+      await user.click(within(sheet).getByRole("button", { name: tOps("audit.detail.copy") }));
+
+      expect(
+        await within(sheet).findByRole("button", { name: tOps("audit.detail.copyFailed") }),
+      ).toBeInTheDocument();
+    } finally {
+      restoreClipboard();
+    }
+  });
+
   it("reverts the copied label after the timeout", async () => {
     const writeText = vi.fn(() => Promise.resolve());
     const restoreClipboard = stubClipboard(writeText);
@@ -143,7 +150,7 @@ describe("AuditLogDetailSheet", () => {
       ).toBeInTheDocument();
 
       act(() => {
-        vi.advanceTimersByTime(2500);
+        vi.advanceTimersByTime(COPY_REVERT_MS);
       });
 
       expect(

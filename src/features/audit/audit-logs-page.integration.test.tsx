@@ -11,6 +11,7 @@ import { axe } from "vitest-axe";
 import { permissionsQueryKey } from "@/features/authorization/hooks/use-permissions";
 import { i18n } from "@/lib/i18n";
 import { initialSessionState, sessionStore } from "@/lib/session/session-store";
+import { stubNavigatorClipboard as stubClipboard } from "@/test/clipboard";
 
 import { AuditLogsPage } from "./audit-logs-page";
 import { formatAuditDate } from "./format";
@@ -150,18 +151,6 @@ function expectColumns() {
   }
 }
 
-function stubClipboard(writeText: ReturnType<typeof vi.fn>) {
-  const originalClipboard = navigator.clipboard;
-  Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
-
-  return () => {
-    Object.defineProperty(navigator, "clipboard", {
-      value: originalClipboard,
-      configurable: true,
-    });
-  };
-}
-
 describe("audit logs page — MSW", () => {
   it("renders the eight columns, the row fields and sends the default query (S3)", async () => {
     renderPage();
@@ -176,6 +165,9 @@ describe("audit logs page — MSW", () => {
     expect(lastUrl?.searchParams.get("ipAddress")).toBeNull();
     expect(lastUrl?.searchParams.get("from")).toBeNull();
     expect(lastUrl?.searchParams.get("to")).toBeNull();
+    expect(lastUrl?.searchParams.get("sortBy")).toBeNull();
+    expect(lastUrl?.searchParams.get("sortOrder")).toBeNull();
+    expect(screen.getByTestId("route-search").textContent).toBe("");
 
     expect(screen.getByText(formatAuditDate(ENTRY.createdAt, i18n.language))).toBeInTheDocument();
     expect(screen.getByText("u1")).toBeInTheDocument();
@@ -272,11 +264,12 @@ describe("audit logs page — MSW", () => {
     });
   });
 
-  it("never hits the endpoint without audit:read (S4)", () => {
+  it("renders nothing interactive and never hits the endpoint without audit:read (S4)", () => {
     renderPage("/app/audit", ["user:read"]);
 
-    expectColumns();
-
+    expect(screen.queryByRole("button", { name: tOps("audit.refresh") })).toBeNull();
+    expect(screen.queryByRole("columnheader")).toBeNull();
+    expect(screen.queryByLabelText(tOps("audit.filters.action"))).toBeNull();
     expect(requestCount).toBe(0);
   });
 
@@ -297,6 +290,7 @@ describe("audit logs page — MSW", () => {
     renderPage();
 
     expect(await screen.findByText(tOps("audit.errorTitle"))).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: tOps("audit.filters.clear") })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: tCommon("error.retry") }));
     await expectEntry();
   });
