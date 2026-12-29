@@ -8,6 +8,14 @@ export const auditLogEntrySchema = z.object({
   userId: z.string().nullish(),
   statusCode: z.number().nullish(),
   duration: z.number().nullish(),
+  correlationId: z.string().nullish(),
+  resourceId: z.string().nullish(),
+  ipAddress: z.string().nullish(),
+  userAgent: z.string().nullish(),
+  httpMethod: z.string().nullish(),
+  endpoint: z.string().nullish(),
+  businessContext: z.unknown().nullish(),
+  metadata: z.record(z.string(), z.unknown()).nullish(),
 });
 
 export const paginatedAuditLogsSchema = z.object({
