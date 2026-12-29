@@ -50,6 +50,7 @@ export function AuditLogsPage() {
   const logs = useAuditLogs(auditLogsQueryFromListParams(params), canRead);
   const language = i18nInstance.language;
   const rows = logs.data?.data ?? [];
+  const today = new Date().toISOString().slice(0, 10);
 
   if (!canRead) {
     return null;
@@ -188,6 +189,7 @@ export function AuditLogsPage() {
                 ))}
                 <Input
                   type="date"
+                  max={today}
                   className="w-44 bg-canvas"
                   aria-label={t("audit.filters.from")}
                   value={params.filters.from ?? ""}
@@ -197,6 +199,7 @@ export function AuditLogsPage() {
                 />
                 <Input
                   type="date"
+                  max={today}
                   className="w-44 bg-canvas"
                   aria-label={t("audit.filters.to")}
                   value={params.filters.to ?? ""}

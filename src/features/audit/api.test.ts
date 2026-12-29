@@ -75,9 +75,15 @@ describe("fetchAuditLogs", () => {
     expect(lastUrl?.searchParams.get("userId")).toBe("u1");
     expect(lastUrl?.searchParams.get("action")).toBe("user.update");
     expect(lastUrl?.searchParams.get("resource")).toBe("user");
-    expect(lastUrl?.searchParams.get("from")).toBe("2026-11-01");
-    expect(lastUrl?.searchParams.get("to")).toBe("2026-11-18");
+    expect(lastUrl?.searchParams.get("from")).toBe("2026-11-01T00:00:00.000Z");
+    expect(lastUrl?.searchParams.get("to")).toBe("2026-11-18T23:59:59.999Z");
     expect(lastUrl?.searchParams.get("ipAddress")).toBe("203.0.113.7");
+  });
+
+  it("keeps a full ISO datetime unchanged", async () => {
+    await fetchAuditLogs({ limit: 20, from: "2026-11-01T10:30:00.000Z" });
+
+    expect(lastUrl?.searchParams.get("from")).toBe("2026-11-01T10:30:00.000Z");
   });
 
   it("keeps the detail fields of the DTO after validation", async () => {

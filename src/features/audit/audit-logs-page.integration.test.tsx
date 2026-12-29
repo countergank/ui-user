@@ -194,8 +194,8 @@ describe("audit logs page — MSW", () => {
     await expectEntry();
 
     expect(lastUrl?.searchParams.get("action")).toBe("user.update");
-    expect(lastUrl?.searchParams.get("from")).toBe("2026-11-01");
-    expect(lastUrl?.searchParams.get("to")).toBe("2026-11-18");
+    expect(lastUrl?.searchParams.get("from")).toBe("2026-11-01T00:00:00.000Z");
+    expect(lastUrl?.searchParams.get("to")).toBe("2026-11-18T23:59:59.999Z");
     expect(lastUrl?.searchParams.get("page")).toBe("2");
 
     expect(screen.getByLabelText(tOps("audit.filters.action"))).toHaveValue("user.update");
@@ -207,6 +207,24 @@ describe("audit logs page — MSW", () => {
     expect(probe).toHaveTextContent("from=2026-11-01");
     expect(probe).toHaveTextContent("to=2026-11-18");
     expect(probe).toHaveTextContent("page=2");
+  });
+
+  it("caps the date inputs at today so no future range can be picked (S1)", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-18T12:00:00.000Z"));
+
+    try {
+      renderPage();
+      await expectEntry();
+
+      expect(screen.getByLabelText(tOps("audit.filters.from"))).toHaveAttribute(
+        "max",
+        "2026-11-18",
+      );
+      expect(screen.getByLabelText(tOps("audit.filters.to"))).toHaveAttribute("max", "2026-11-18");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("writes the date range and the text filters through to the URL (S1)", async () => {

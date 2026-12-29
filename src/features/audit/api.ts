@@ -6,6 +6,16 @@ import { type PaginatedAuditLogs, paginatedAuditLogsSchema } from "./types";
 
 export const AUDIT_LOGS_PATH = "/admin/audit-logs";
 
+const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
+function dayStart(value: string): string {
+  return DAY_PATTERN.test(value) ? `${value}T00:00:00.000Z` : value;
+}
+
+function dayEnd(value: string): string {
+  return DAY_PATTERN.test(value) ? `${value}T23:59:59.999Z` : value;
+}
+
 export interface AuditLogsQuery {
   limit: number;
   page?: number;
@@ -33,8 +43,9 @@ export function auditLogsQueryFromListParams(params: ListParams): AuditLogsQuery
 }
 
 /**
- * @param query - `limit` always travels; the remaining filters travel only when defined, and
- * `from` / `to` keep the date input's exact `YYYY-MM-DD` shape.
+ * @param query - `limit` always travels and the remaining filters travel only when defined.
+ * `from` / `to` accept the date input's `YYYY-MM-DD` shape and are widened to the whole UTC day
+ * (`T00:00:00.000Z` / `T23:59:59.999Z`); a full ISO datetime travels unchanged.
  * @returns The validated paginated envelope, so a contract drift fails here and not in the
  * viewer.
  */
@@ -55,10 +66,10 @@ export async function fetchAuditLogs(query: AuditLogsQuery): Promise<PaginatedAu
     search.set("resource", query.resource);
   }
   if (query.from !== undefined) {
-    search.set("from", query.from);
+    search.set("from", dayStart(query.from));
   }
   if (query.to !== undefined) {
-    search.set("to", query.to);
+    search.set("to", dayEnd(query.to));
   }
   if (query.ipAddress !== undefined) {
     search.set("ipAddress", query.ipAddress);
