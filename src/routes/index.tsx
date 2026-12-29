@@ -62,6 +62,7 @@ export const router = createBrowserRouter([
       { path: "users/:id/edit", lazy: () => import("./users-edit-route") },
       { path: "users/:id", lazy: () => import("./users-detail-route") },
       { path: "sessions", lazy: () => import("./sessions-route") },
+      { path: "audit", lazy: () => import("./audit-logs-route") },
       { path: "settings/email-templates", lazy: () => import("./email-templates-route") },
       {
         path: "*",
