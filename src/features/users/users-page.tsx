@@ -2,6 +2,7 @@ import { Download } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
+import { toast } from "sonner";
 
 import { DataTable } from "@/components/data-list/data-table";
 import { useListParams } from "@/components/data-list/hooks/use-list-params";
@@ -25,6 +26,7 @@ import { RecentAuditCard } from "./recent-audit-card";
 import { RolesDistributionCard } from "./roles-distribution-card";
 import type { UserDTO } from "./types";
 import { useUsersColumns } from "./users-columns";
+import { exportUsersCsv } from "./users-export";
 import { USERS_LIST_PARAMS } from "./users-list-config";
 import { UsersToolbar } from "./users-toolbar";
 
@@ -52,6 +54,7 @@ export function UsersPage() {
   const [activeTarget, setActiveTarget] = useState<UserDTO | null>(null);
   const [unlockTarget, setUnlockTarget] = useState<UserDTO | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<UserDTO | null>(null);
+  const [isExporting, setIsExporting] = useState(false);
   const columns = useUsersColumns(setActiveTarget, setUnlockTarget, setDeleteTarget);
   const users = useUsers(params);
   const rolesCatalog = useRolesCatalog();
@@ -130,8 +133,19 @@ export function UsersPage() {
           <Button
             type="button"
             variant="outline"
-            disabled
-            title={`${t("list.exportLabel")} · ${t("list.pendingFeature")}`}
+            disabled={isExporting}
+            onClick={() => {
+              setIsExporting(true);
+              void (async () => {
+                try {
+                  await exportUsersCsv(params);
+                } catch {
+                  toast.error(t("list.exportError"));
+                } finally {
+                  setIsExporting(false);
+                }
+              })();
+            }}
           >
             <Download aria-hidden="true" className="mr-2 h-4 w-4" />
             {t("list.exportLabel")}

@@ -494,7 +494,7 @@ export const en = {
         range: "Showing {{from}} to {{to}} of {{total}}",
       },
       exportLabel: "Export CSV",
-      pendingFeature: "Waiting for COU-347",
+      exportError: "The CSV could not be exported.",
       metrics: {
         loading: "Loading metrics…",
         error: "The metrics could not be loaded.",

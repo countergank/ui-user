@@ -23,6 +23,7 @@ export interface HttpClientDeps {
 
 export interface HttpClient {
   request: <T>(path: string, options?: HttpRequestOptions) => Promise<T>;
+  requestText: (path: string, options?: HttpRequestOptions) => Promise<string>;
 }
 
 const FALLBACK_CODE = "HTTP_ERROR";
@@ -84,6 +85,7 @@ export function createHttpClient(deps: HttpClientDeps = {}): HttpClient {
     path: string,
     options: HttpRequestOptions,
     alreadyRetried: boolean,
+    readSuccess: (response: Response) => Promise<T>,
   ): Promise<T> => {
     const headers = new Headers(options.headers);
     const body = toRequestBody(options.body);
@@ -113,13 +115,7 @@ export function createHttpClient(deps: HttpClientDeps = {}): HttpClient {
     }
 
     if (response.ok) {
-      if (response.status === 204) {
-        return undefined as T;
-      }
-
-      const raw = await response.text();
-
-      return raw === "" ? (undefined as T) : (JSON.parse(raw) as T);
+      return readSuccess(response);
     }
 
     const error = await toAppError(response);
@@ -133,15 +129,27 @@ export function createHttpClient(deps: HttpClientDeps = {}): HttpClient {
     if (expiredToken && !alreadyRetried && deps.onUnauthorized !== undefined) {
       const renewed = await deps.onUnauthorized().catch(() => false);
       if (renewed) {
-        return execute<T>(path, options, true);
+        return execute<T>(path, options, true, readSuccess);
       }
     }
 
     throw error;
   };
 
+  const readJson = async <T>(response: Response): Promise<T> => {
+    if (response.status === 204) {
+      return undefined as T;
+    }
+
+    const raw = await response.text();
+
+    return raw === "" ? (undefined as T) : (JSON.parse(raw) as T);
+  };
+
   return {
     request: <T>(path: string, options: HttpRequestOptions = {}) =>
-      execute<T>(path, options, false),
+      execute<T>(path, options, false, readJson<T>),
+    requestText: (path: string, options: HttpRequestOptions = {}) =>
+      execute<string>(path, options, false, (response) => response.text()),
   };
 }

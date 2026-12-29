@@ -515,7 +515,7 @@ export const pt: {
         range: "Mostrando {{from}} a {{to}} de {{total}}",
       },
       exportLabel: "Exportar CSV",
-      pendingFeature: "Aguardando COU-347",
+      exportError: "Não foi possível exportar o CSV.",
       metrics: {
         loading: "Carregando métricas…",
         error: "Não foi possível carregar as métricas.",
