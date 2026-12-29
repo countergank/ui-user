@@ -24,6 +24,7 @@ export interface HttpClientDeps {
 export interface HttpClient {
   request: <T>(path: string, options?: HttpRequestOptions) => Promise<T>;
   requestText: (path: string, options?: HttpRequestOptions) => Promise<string>;
+  requestBlob: (path: string, options?: HttpRequestOptions) => Promise<Blob>;
 }
 
 const FALLBACK_CODE = "HTTP_ERROR";
@@ -151,5 +152,7 @@ export function createHttpClient(deps: HttpClientDeps = {}): HttpClient {
       execute<T>(path, options, false, readJson<T>),
     requestText: (path: string, options: HttpRequestOptions = {}) =>
       execute<string>(path, options, false, (response) => response.text()),
+    requestBlob: (path: string, options: HttpRequestOptions = {}) =>
+      execute<Blob>(path, options, false, (response) => response.blob()),
   };
 }

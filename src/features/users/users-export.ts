@@ -1,6 +1,6 @@
 import type { ListParams } from "@/components/data-list/params";
 
-import { downloadTextFile } from "@/lib/download";
+import { downloadBlobFile } from "@/lib/download";
 
 import { type UsersExportQuery, fetchUsersCsv } from "./api";
 
@@ -31,11 +31,11 @@ export function usersExportQueryFromListParams(params: ListParams): UsersExportQ
 
 /**
  * @param params - the list params; the active filters travel with the export.
- * @returns Nothing; the CSV is fetched and handed to the browser as a date-stamped download,
- * so a failure reaches the caller as a rejected promise.
+ * @returns Nothing; the CSV blob is fetched and handed to the browser as a date-stamped
+ * download, so a failure reaches the caller as a rejected promise.
  */
 export async function exportUsersCsv(params: ListParams): Promise<void> {
   const csv = await fetchUsersCsv(usersExportQueryFromListParams(params));
 
-  downloadTextFile(usersCsvFileName(new Date()), csv, "text/csv;charset=utf-8");
+  downloadBlobFile(usersCsvFileName(new Date()), csv);
 }

@@ -114,9 +114,10 @@ export async function fetchUsers(query: UsersQuery): Promise<PaginatedUsers> {
 /**
  * @param query - only the filters the export endpoint supports; absent filters do not travel,
  * and the list's pagination and sort never reach the export.
- * @returns The raw CSV text served by the export endpoint.
+ * @returns The CSV payload as a typed blob, so a large export is never copied into an
+ * intermediate string on its way to the browser download.
  */
-export async function fetchUsersCsv(query: UsersExportQuery): Promise<string> {
+export async function fetchUsersCsv(query: UsersExportQuery): Promise<Blob> {
   const search = new URLSearchParams();
   if (query.search !== undefined) {
     search.set("search", query.search);
@@ -132,7 +133,7 @@ export async function fetchUsersCsv(query: UsersExportQuery): Promise<string> {
   const path =
     queryString === "" ? "/admin/users/export.csv" : `/admin/users/export.csv?${queryString}`;
 
-  return httpClient.requestText(path);
+  return httpClient.requestBlob(path);
 }
 
 /**
