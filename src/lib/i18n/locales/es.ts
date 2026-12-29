@@ -3,6 +3,7 @@ import type {
   ConsoleTranslationTree,
   EmailTranslationTree,
   LandingTranslationTree,
+  OpsTranslationTree,
   ProfileTranslationTree,
   SessionsTranslationTree,
   TranslationTree,
@@ -18,6 +19,7 @@ export const es: {
   email: EmailTranslationTree;
   profile: ProfileTranslationTree;
   sessions: SessionsTranslationTree;
+  ops: OpsTranslationTree;
 } = {
   common: {
     meta: {
@@ -1148,6 +1150,58 @@ export const es: {
       fetchFailure: "No se pudieron cargar las sesiones. Intentá de nuevo.",
       revokeFailure: "No se pudo cerrar la sesión. Intentá de nuevo.",
       closeAllFailure: "No se pudieron cerrar todas las sesiones. Intentá de nuevo.",
+    },
+  },
+  ops: {
+    audit: {
+      title: "Registro de auditoría",
+      loading: "Cargando el registro de auditoría…",
+      errorTitle: "No se pudo cargar el registro de auditoría",
+      error: "El registro de auditoría no se pudo cargar. Intentá de nuevo.",
+      refresh: "Refrescar el registro de auditoría",
+      empty: "No hay entradas de auditoría para estos filtros.",
+      columns: {
+        date: "Fecha",
+        user: "Usuario",
+        action: "Acción",
+        resource: "Recurso",
+        methodEndpoint: "Método + Endpoint",
+        status: "Status",
+        duration: "Duración",
+        ip: "IP",
+        detail: "Detalle",
+      },
+      filters: {
+        from: "Desde",
+        to: "Hasta",
+        action: "Acción",
+        resource: "Recurso",
+        user: "Id de usuario",
+        ip: "IP",
+        clear: "Limpiar filtros",
+      },
+      detail: {
+        view: "Ver la entrada de auditoría {{action}}",
+        title: "Entrada de auditoría",
+        description: "El registro completo de una operación auditada.",
+        date: "Fecha",
+        action: "Acción",
+        resource: "Recurso",
+        resourceId: "Id del recurso",
+        user: "Usuario",
+        ip: "IP",
+        userAgent: "Agente de usuario",
+        method: "Método",
+        endpoint: "Endpoint",
+        status: "Status",
+        duration: "Duración",
+        businessContext: "Contexto de negocio",
+        metadata: "Metadata",
+        correlationId: "Id de correlación",
+        copy: "Copiar el id de correlación",
+        copied: "Copiado",
+        copyFailed: "No se pudo copiar",
+      },
     },
   },
 };

@@ -44,6 +44,7 @@ describe("routes", () => {
       "users/:id/edit",
       "users/:id",
       "sessions",
+      "audit",
       "settings/email-templates",
       "*",
     ]);

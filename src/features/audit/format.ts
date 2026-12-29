@@ -28,6 +28,18 @@ export function auditStatusTone(statusCode: number | null | undefined): string {
 
 /**
  * @param value - the ISO `createdAt` of the audit entry.
+ * @param language - the active language tag for `Intl.DateTimeFormat`.
+ * @returns The localized date and time of the entry, so the viewer's table does not need a date
+ * library.
+ */
+export function formatAuditDate(value: string, language: string): string {
+  return new Intl.DateTimeFormat(language, { dateStyle: "medium", timeStyle: "short" }).format(
+    new Date(value),
+  );
+}
+
+/**
+ * @param value - the ISO `createdAt` of the audit entry.
  * @param language - the active language tag for `Intl.RelativeTimeFormat`.
  * @returns The short relative age of the entry: minutes under an hour, hours under a day, then
  * days.

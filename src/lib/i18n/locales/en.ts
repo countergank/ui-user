@@ -1123,6 +1123,58 @@ export const en = {
       closeAllFailure: "The sessions could not be signed out. Try again.",
     },
   },
+  ops: {
+    audit: {
+      title: "Audit logs",
+      loading: "Loading audit logs…",
+      errorTitle: "Could not load the audit logs",
+      error: "The audit logs could not be loaded. Try again.",
+      refresh: "Refresh audit logs",
+      empty: "There are no audit entries for these filters.",
+      columns: {
+        date: "Date",
+        user: "User",
+        action: "Action",
+        resource: "Resource",
+        methodEndpoint: "Method + Endpoint",
+        status: "Status",
+        duration: "Duration",
+        ip: "IP",
+        detail: "Detail",
+      },
+      filters: {
+        from: "From",
+        to: "To",
+        action: "Action",
+        resource: "Resource",
+        user: "User id",
+        ip: "IP",
+        clear: "Clear filters",
+      },
+      detail: {
+        view: "View audit entry {{action}}",
+        title: "Audit entry",
+        description: "The full record of one audited operation.",
+        date: "Date",
+        action: "Action",
+        resource: "Resource",
+        resourceId: "Resource id",
+        user: "User",
+        ip: "IP",
+        userAgent: "User agent",
+        method: "Method",
+        endpoint: "Endpoint",
+        status: "Status",
+        duration: "Duration",
+        businessContext: "Business context",
+        metadata: "Metadata",
+        correlationId: "Correlation id",
+        copy: "Copy correlation identifier",
+        copied: "Copied",
+        copyFailed: "Copy failed",
+      },
+    },
+  },
 };
 
 export type TranslationTree = typeof en.common;
@@ -1140,3 +1192,5 @@ export type EmailTranslationTree = typeof en.email;
 export type ProfileTranslationTree = typeof en.profile;
 
 export type SessionsTranslationTree = typeof en.sessions;
+
+export type OpsTranslationTree = typeof en.ops;
