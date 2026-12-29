@@ -35,7 +35,8 @@ export function usersExportQueryFromListParams(params: ListParams): UsersExportQ
  * download, so a failure reaches the caller as a rejected promise.
  */
 export async function exportUsersCsv(params: ListParams): Promise<void> {
+  const fileName = usersCsvFileName(new Date());
   const csv = await fetchUsersCsv(usersExportQueryFromListParams(params));
 
-  downloadBlobFile(usersCsvFileName(new Date()), csv);
+  downloadBlobFile(fileName, csv);
 }

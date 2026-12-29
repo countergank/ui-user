@@ -118,18 +118,18 @@ export async function fetchUsers(query: UsersQuery): Promise<PaginatedUsers> {
  * intermediate string on its way to the browser download.
  */
 export async function fetchUsersCsv(query: UsersExportQuery): Promise<Blob> {
-  const search = new URLSearchParams();
+  const searchParams = new URLSearchParams();
   if (query.search !== undefined) {
-    search.set("search", query.search);
+    searchParams.set("search", query.search);
   }
   if (query.role !== undefined) {
-    search.set("role", query.role);
+    searchParams.set("role", query.role);
   }
   if (query.isActive !== undefined) {
-    search.set("isActive", String(query.isActive));
+    searchParams.set("isActive", String(query.isActive));
   }
 
-  const queryString = search.toString();
+  const queryString = searchParams.toString();
   const path =
     queryString === "" ? "/admin/users/export.csv" : `/admin/users/export.csv?${queryString}`;
 

@@ -615,6 +615,25 @@ describe("users page — MSW", () => {
 });
 
 describe("users page — export CSV (123)", () => {
+  interface UrlStatics {
+    createObjectURL: typeof URL.createObjectURL;
+    revokeObjectURL: typeof URL.revokeObjectURL;
+  }
+
+  function saveUrlStatics(): UrlStatics {
+    return {
+      // eslint-disable-next-line @typescript-eslint/unbound-method -- the saved static is re-assigned verbatim in the test's finally block and never invoked off the URL object.
+      createObjectURL: URL.createObjectURL,
+      // eslint-disable-next-line @typescript-eslint/unbound-method -- the saved static is re-assigned verbatim in the test's finally block and never invoked off the URL object.
+      revokeObjectURL: URL.revokeObjectURL,
+    };
+  }
+
+  function restoreUrlStatics(statics: UrlStatics): void {
+    URL.createObjectURL = statics.createObjectURL;
+    URL.revokeObjectURL = statics.revokeObjectURL;
+  }
+
   function blobText(blob: Blob): Promise<string> {
     return new Promise<string>((resolve, reject) => {
       const reader = new FileReader();
@@ -658,7 +677,10 @@ describe("users page — export CSV (123)", () => {
 
     const createdBlobs: Blob[] = [];
     const clickedAnchors: HTMLAnchorElement[] = [];
+    const connectedAtClick: boolean[] = [];
+    const revokeCallsAtClick: number[] = [];
     const revokeObjectURL = vi.fn();
+    const urlStatics = saveUrlStatics();
     URL.createObjectURL = (blob: Blob) => {
       createdBlobs.push(blob);
 
@@ -668,7 +690,11 @@ describe("users page — export CSV (123)", () => {
     const clickSpy = vi
       .spyOn(HTMLAnchorElement.prototype, "click")
       .mockImplementation(function stubClick(this: HTMLAnchorElement) {
+        connectedAtClick.push(this.isConnected);
         clickedAnchors.push(this);
+        void Promise.resolve().then(() => {
+          revokeCallsAtClick.push(revokeObjectURL.mock.calls.length);
+        });
       });
 
     vi.useFakeTimers({ toFake: ["Date"] });
@@ -693,15 +719,74 @@ describe("users page — export CSV (123)", () => {
       expect(exportUrls[0].searchParams.get("sortOrder")).toBeNull();
 
       expect(clickedAnchors[0]).toHaveAttribute("download", "users-2026-11-18.csv");
+      expect(connectedAtClick[0]).toBe(true);
+      expect(revokeCallsAtClick[0]).toBe(0);
       expect(createdBlobs).toHaveLength(1);
       expect(createdBlobs[0].type).toBe("text/csv;charset=utf-8");
       await expect(blobText(createdBlobs[0])).resolves.toBe("id,name\n1,Ada\n");
-      expect(revokeObjectURL).toHaveBeenCalledWith("blob:export");
+      await waitFor(() => {
+        expect(revokeObjectURL).toHaveBeenCalledWith("blob:export");
+      });
     } finally {
       vi.useRealTimers();
       clickSpy.mockRestore();
-      (URL as Partial<typeof URL>).createObjectURL = undefined;
-      (URL as Partial<typeof URL>).revokeObjectURL = undefined;
+      restoreUrlStatics(urlStatics);
+    }
+  });
+
+  it("stamps the file name with the initiation date when the export crosses UTC midnight (123 S13)", async () => {
+    let resolveExport: ((response: Response) => void) | undefined;
+    const clickedAnchors: HTMLAnchorElement[] = [];
+    server.use(
+      http.get(
+        EXPORT_URL,
+        () =>
+          new Promise<Response>((resolve) => {
+            resolveExport = resolve;
+          }),
+      ),
+    );
+
+    renderPage();
+    await expectRows();
+
+    const urlStatics = saveUrlStatics();
+    URL.createObjectURL = () => "blob:export";
+    URL.revokeObjectURL = vi.fn();
+    const clickSpy = vi
+      .spyOn(HTMLAnchorElement.prototype, "click")
+      .mockImplementation(function stubClick(this: HTMLAnchorElement) {
+        clickedAnchors.push(this);
+      });
+
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-18T23:59:30.000Z"));
+
+    try {
+      const user = userEvent.setup();
+
+      await user.click(screen.getByRole("button", { name: tUsers("list.exportLabel") }));
+
+      await waitFor(() => {
+        expect(resolveExport).toBeDefined();
+      });
+
+      vi.setSystemTime(new Date("2026-11-19T00:00:30.000Z"));
+      resolveExport?.(
+        HttpResponse.text("id,name\n1,Ada\n", {
+          headers: { "content-type": "text/csv; charset=utf-8" },
+        }),
+      );
+
+      await waitFor(() => {
+        expect(clickedAnchors).toHaveLength(1);
+      });
+
+      expect(clickedAnchors[0]).toHaveAttribute("download", "users-2026-11-18.csv");
+    } finally {
+      vi.useRealTimers();
+      clickSpy.mockRestore();
+      restoreUrlStatics(urlStatics);
     }
   });
 
@@ -723,8 +808,10 @@ describe("users page — export CSV (123)", () => {
     const clickSpy = vi
       .spyOn(HTMLAnchorElement.prototype, "click")
       .mockImplementation(() => undefined);
+    const urlStatics = saveUrlStatics();
+    const revokeObjectURL = vi.fn();
     URL.createObjectURL = () => "blob:export";
-    URL.revokeObjectURL = vi.fn();
+    URL.revokeObjectURL = revokeObjectURL;
 
     try {
       const user = userEvent.setup();
@@ -737,10 +824,12 @@ describe("users page — export CSV (123)", () => {
 
       expect(exportUrls).toHaveLength(1);
       expect(exportUrls[0].search).toBe("");
+      await waitFor(() => {
+        expect(revokeObjectURL).toHaveBeenCalledWith("blob:export");
+      });
     } finally {
       clickSpy.mockRestore();
-      (URL as Partial<typeof URL>).createObjectURL = undefined;
-      (URL as Partial<typeof URL>).revokeObjectURL = undefined;
+      restoreUrlStatics(urlStatics);
     }
   });
 
@@ -760,6 +849,9 @@ describe("users page — export CSV (123)", () => {
     const clickSpy = vi
       .spyOn(HTMLAnchorElement.prototype, "click")
       .mockImplementation(() => undefined);
+    const urlStatics = saveUrlStatics();
+    const createObjectURL = vi.fn(() => "blob:export");
+    URL.createObjectURL = createObjectURL;
 
     try {
       const user = userEvent.setup();
@@ -768,8 +860,10 @@ describe("users page — export CSV (123)", () => {
 
       expect(await screen.findByText(tUsers("list.exportError"))).toBeInTheDocument();
       expect(clickSpy).not.toHaveBeenCalled();
+      expect(createObjectURL).not.toHaveBeenCalled();
     } finally {
       clickSpy.mockRestore();
+      restoreUrlStatics(urlStatics);
     }
   });
 });

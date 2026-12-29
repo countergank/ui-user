@@ -98,6 +98,17 @@ export function UsersPage() {
       })
     : t("list.subtitleNoPermissions", { count: total, roles: rolesCount ?? "…" });
 
+  async function handleExport(): Promise<void> {
+    setIsExporting(true);
+    try {
+      await exportUsersCsv(params);
+    } catch {
+      toast.error(t("list.exportError"));
+    } finally {
+      setIsExporting(false);
+    }
+  }
+
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -135,16 +146,7 @@ export function UsersPage() {
             variant="outline"
             disabled={isExporting}
             onClick={() => {
-              setIsExporting(true);
-              void (async () => {
-                try {
-                  await exportUsersCsv(params);
-                } catch {
-                  toast.error(t("list.exportError"));
-                } finally {
-                  setIsExporting(false);
-                }
-              })();
+              void handleExport();
             }}
           >
             <Download aria-hidden="true" className="mr-2 h-4 w-4" />
