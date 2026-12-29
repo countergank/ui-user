@@ -22,6 +22,7 @@ const ROLES_URL = "https://test.invalid/roles";
 const METRICS_URL = "https://test.invalid/admin/users/metrics";
 const PERMISSIONS_URL = "https://test.invalid/permissions";
 const AUDIT_LOGS_URL = "https://test.invalid/admin/audit-logs";
+const EXPORT_URL = "https://test.invalid/admin/users/export.csv";
 
 const RECENT_AUDIT = {
   data: [
@@ -610,6 +611,266 @@ describe("users page — MSW", () => {
     await expectRows();
 
     expect(await axe(container)).toHaveNoViolations();
+  });
+});
+
+describe("users page — export CSV (123)", () => {
+  interface UrlStatics {
+    createObjectURL: typeof URL.createObjectURL;
+    revokeObjectURL: typeof URL.revokeObjectURL;
+  }
+
+  function saveUrlStatics(): UrlStatics {
+    return {
+      // eslint-disable-next-line @typescript-eslint/unbound-method -- the saved static is re-assigned verbatim in the test's finally block and never invoked off the URL object.
+      createObjectURL: URL.createObjectURL,
+      // eslint-disable-next-line @typescript-eslint/unbound-method -- the saved static is re-assigned verbatim in the test's finally block and never invoked off the URL object.
+      revokeObjectURL: URL.revokeObjectURL,
+    };
+  }
+
+  function restoreUrlStatics(statics: UrlStatics): void {
+    URL.createObjectURL = statics.createObjectURL;
+    URL.revokeObjectURL = statics.revokeObjectURL;
+  }
+
+  async function blobText(blob: Blob): Promise<string> {
+    const readable: { text?: () => Promise<string> } = blob;
+
+    if (typeof readable.text === "function") {
+      return await readable.text();
+    }
+
+    return await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (typeof reader.result === "string") {
+          resolve(reader.result);
+        } else {
+          reject(new Error("blob could not be read"));
+        }
+      };
+      reader.onerror = () => {
+        reject(reader.error ?? new Error("blob could not be read"));
+      };
+      reader.readAsText(blob);
+    });
+  }
+
+  it("enables the export button and drops the pending-feature title (123 S1, S4)", async () => {
+    renderPage();
+    await expectRows();
+
+    const exportButton = screen.getByRole("button", { name: tUsers("list.exportLabel") });
+    expect(exportButton).toBeEnabled();
+    expect(exportButton).not.toHaveAttribute("title");
+  });
+
+  it("downloads the CSV with the active filters and a date-stamped file name (123 S1, S2)", async () => {
+    const exportUrls: URL[] = [];
+    server.use(
+      http.get(EXPORT_URL, ({ request }) => {
+        exportUrls.push(new URL(request.url));
+
+        return HttpResponse.text("id,name\n1,Ada\n", {
+          headers: { "content-type": "text/csv; charset=utf-8" },
+        });
+      }),
+    );
+
+    renderPage("/app/users?search=ada&role=admin&isActive=false&sortBy=email&sortOrder=asc&page=3");
+    await expectRows();
+
+    const createdBlobs: Blob[] = [];
+    const clickedAnchors: HTMLAnchorElement[] = [];
+    const connectedAtClick: boolean[] = [];
+    const revokeCallsAtClick: number[] = [];
+    const revokeObjectURL = vi.fn();
+    const urlStatics = saveUrlStatics();
+    URL.createObjectURL = (blob: Blob) => {
+      createdBlobs.push(blob);
+
+      return "blob:export";
+    };
+    URL.revokeObjectURL = revokeObjectURL;
+    const clickSpy = vi
+      .spyOn(HTMLAnchorElement.prototype, "click")
+      .mockImplementation(function stubClick(this: HTMLAnchorElement) {
+        connectedAtClick.push(this.isConnected);
+        clickedAnchors.push(this);
+        void Promise.resolve().then(() => {
+          revokeCallsAtClick.push(revokeObjectURL.mock.calls.length);
+        });
+      });
+
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-18T12:00:00.000Z"));
+
+    try {
+      const user = userEvent.setup();
+
+      await user.click(screen.getByRole("button", { name: tUsers("list.exportLabel") }));
+
+      await waitFor(() => {
+        expect(clickedAnchors).toHaveLength(1);
+      });
+
+      expect(exportUrls).toHaveLength(1);
+      expect(exportUrls[0].searchParams.get("search")).toBe("ada");
+      expect(exportUrls[0].searchParams.get("role")).toBe("admin");
+      expect(exportUrls[0].searchParams.get("isActive")).toBe("false");
+      expect(exportUrls[0].searchParams.get("page")).toBeNull();
+      expect(exportUrls[0].searchParams.get("limit")).toBeNull();
+      expect(exportUrls[0].searchParams.get("sortBy")).toBeNull();
+      expect(exportUrls[0].searchParams.get("sortOrder")).toBeNull();
+
+      expect(clickedAnchors[0]).toHaveAttribute("download", "users-2026-11-18.csv");
+      expect(connectedAtClick[0]).toBe(true);
+      expect(revokeCallsAtClick[0]).toBe(0);
+      expect(createdBlobs).toHaveLength(1);
+      expect(createdBlobs[0].type).toBe("text/csv;charset=utf-8");
+      await expect(blobText(createdBlobs[0])).resolves.toBe("id,name\n1,Ada\n");
+      await waitFor(() => {
+        expect(revokeObjectURL).toHaveBeenCalledWith("blob:export");
+      });
+    } finally {
+      vi.useRealTimers();
+      clickSpy.mockRestore();
+      restoreUrlStatics(urlStatics);
+    }
+  });
+
+  it("stamps the file name with the initiation date when the export crosses UTC midnight (123 S13)", async () => {
+    let resolveExport: ((response: Response) => void) | undefined;
+    const clickedAnchors: HTMLAnchorElement[] = [];
+    server.use(
+      http.get(
+        EXPORT_URL,
+        () =>
+          new Promise<Response>((resolve) => {
+            resolveExport = resolve;
+          }),
+      ),
+    );
+
+    renderPage();
+    await expectRows();
+
+    const urlStatics = saveUrlStatics();
+    URL.createObjectURL = () => "blob:export";
+    URL.revokeObjectURL = vi.fn();
+    const clickSpy = vi
+      .spyOn(HTMLAnchorElement.prototype, "click")
+      .mockImplementation(function stubClick(this: HTMLAnchorElement) {
+        clickedAnchors.push(this);
+      });
+
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-18T23:59:30.000Z"));
+
+    try {
+      const user = userEvent.setup();
+
+      await user.click(screen.getByRole("button", { name: tUsers("list.exportLabel") }));
+
+      await waitFor(() => {
+        expect(resolveExport).toBeDefined();
+      });
+
+      vi.setSystemTime(new Date("2026-11-19T00:00:30.000Z"));
+      resolveExport?.(
+        HttpResponse.text("id,name\n1,Ada\n", {
+          headers: { "content-type": "text/csv; charset=utf-8" },
+        }),
+      );
+
+      await waitFor(() => {
+        expect(clickedAnchors).toHaveLength(1);
+      });
+
+      expect(clickedAnchors[0]).toHaveAttribute("download", "users-2026-11-18.csv");
+    } finally {
+      vi.useRealTimers();
+      clickSpy.mockRestore();
+      restoreUrlStatics(urlStatics);
+    }
+  });
+
+  it("requests the bare export path when no filter is active (123 S1)", async () => {
+    const exportUrls: URL[] = [];
+    server.use(
+      http.get(EXPORT_URL, ({ request }) => {
+        exportUrls.push(new URL(request.url));
+
+        return HttpResponse.text("id,name\n1,Ada\n", {
+          headers: { "content-type": "text/csv; charset=utf-8" },
+        });
+      }),
+    );
+
+    renderPage();
+    await expectRows();
+
+    const clickSpy = vi
+      .spyOn(HTMLAnchorElement.prototype, "click")
+      .mockImplementation(() => undefined);
+    const urlStatics = saveUrlStatics();
+    const revokeObjectURL = vi.fn();
+    URL.createObjectURL = () => "blob:export";
+    URL.revokeObjectURL = revokeObjectURL;
+
+    try {
+      const user = userEvent.setup();
+
+      await user.click(screen.getByRole("button", { name: tUsers("list.exportLabel") }));
+
+      await waitFor(() => {
+        expect(clickSpy).toHaveBeenCalled();
+      });
+
+      expect(exportUrls).toHaveLength(1);
+      expect(exportUrls[0].search).toBe("");
+      await waitFor(() => {
+        expect(revokeObjectURL).toHaveBeenCalledWith("blob:export");
+      });
+    } finally {
+      clickSpy.mockRestore();
+      restoreUrlStatics(urlStatics);
+    }
+  });
+
+  it("shows the export error toast and downloads nothing when the export fails (123 S3)", async () => {
+    server.use(
+      http.get(EXPORT_URL, () =>
+        HttpResponse.json(
+          { statusCode: 500, code: "COU-500", message: "export failed", traceId: "t-1" },
+          { status: 500 },
+        ),
+      ),
+    );
+
+    renderPage();
+    await expectRows();
+
+    const clickSpy = vi
+      .spyOn(HTMLAnchorElement.prototype, "click")
+      .mockImplementation(() => undefined);
+    const urlStatics = saveUrlStatics();
+    const createObjectURL = vi.fn(() => "blob:export");
+    URL.createObjectURL = createObjectURL;
+
+    try {
+      const user = userEvent.setup();
+
+      await user.click(screen.getByRole("button", { name: tUsers("list.exportLabel") }));
+
+      expect(await screen.findByText(tUsers("list.exportError"))).toBeInTheDocument();
+      expect(clickSpy).not.toHaveBeenCalled();
+      expect(createObjectURL).not.toHaveBeenCalled();
+    } finally {
+      clickSpy.mockRestore();
+      restoreUrlStatics(urlStatics);
+    }
   });
 });
 

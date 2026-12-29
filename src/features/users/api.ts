@@ -51,6 +51,12 @@ export interface UsersQuery {
   isActive?: boolean;
 }
 
+export interface UsersExportQuery {
+  search?: string;
+  role?: string;
+  isActive?: boolean;
+}
+
 /**
  * @returns The api-user query; the tri-state `isActive` filter becomes a boolean and absent
  * filters become absent query params.
@@ -103,6 +109,31 @@ export async function fetchUsers(query: UsersQuery): Promise<PaginatedUsers> {
   const raw = await httpClient.request<unknown>(`/admin/users?${search.toString()}`);
 
   return paginatedUsersSchema.parse(raw);
+}
+
+/**
+ * @param query - only the filters the export endpoint supports; absent filters do not travel,
+ * and the list's pagination and sort never reach the export.
+ * @returns The CSV payload as a typed blob, so a large export is never copied into an
+ * intermediate string on its way to the browser download.
+ */
+export async function fetchUsersCsv(query: UsersExportQuery): Promise<Blob> {
+  const searchParams = new URLSearchParams();
+  if (query.search !== undefined) {
+    searchParams.set("search", query.search);
+  }
+  if (query.role !== undefined) {
+    searchParams.set("role", query.role);
+  }
+  if (query.isActive !== undefined) {
+    searchParams.set("isActive", String(query.isActive));
+  }
+
+  const queryString = searchParams.toString();
+  const path =
+    queryString === "" ? "/admin/users/export.csv" : `/admin/users/export.csv?${queryString}`;
+
+  return httpClient.requestBlob(path);
 }
 
 /**
