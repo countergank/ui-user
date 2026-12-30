@@ -5,6 +5,7 @@ import type {
   LandingTranslationTree,
   OpsTranslationTree,
   ProfileTranslationTree,
+  RbacTranslationTree,
   SessionsTranslationTree,
   TranslationTree,
   UsersTranslationTree,
@@ -20,6 +21,7 @@ export const es: {
   profile: ProfileTranslationTree;
   sessions: SessionsTranslationTree;
   ops: OpsTranslationTree;
+  rbac: RbacTranslationTree;
 } = {
   common: {
     meta: {
@@ -1201,6 +1203,34 @@ export const es: {
         copy: "Copiar el id de correlación",
         copied: "Copiado",
         copyFailed: "No se pudo copiar",
+      },
+    },
+  },
+  rbac: {
+    roles: {
+      title: "Roles y permisos",
+      columns: {
+        name: "Nombre",
+        description: "Descripción",
+        system: "Sistema",
+        default: "Por defecto",
+        permissions: "Permisos",
+        actions: "Acciones",
+      },
+      badges: {
+        system: "Sistema",
+        default: "Por defecto",
+      },
+      actions: {
+        view: "Ver permisos",
+        viewRole: "Ver permisos de {{role}}",
+      },
+      empty: "No hay roles para mostrar.",
+      detail: {
+        title: "Permisos de {{role}}",
+        description: "Permisos asignados al rol.",
+        permissions: "Permisos",
+        empty: "Este rol no tiene permisos asignados.",
       },
     },
   },

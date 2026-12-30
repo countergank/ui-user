@@ -1175,6 +1175,34 @@ export const en = {
       },
     },
   },
+  rbac: {
+    roles: {
+      title: "Roles and permissions",
+      columns: {
+        name: "Name",
+        description: "Description",
+        system: "System",
+        default: "Default",
+        permissions: "Permissions",
+        actions: "Actions",
+      },
+      badges: {
+        system: "System",
+        default: "Default",
+      },
+      actions: {
+        view: "View permissions",
+        viewRole: "View permissions of {{role}}",
+      },
+      empty: "There are no roles to show.",
+      detail: {
+        title: "Permissions of {{role}}",
+        description: "Permissions assigned to the role.",
+        permissions: "Permissions",
+        empty: "This role has no permissions assigned.",
+      },
+    },
+  },
 };
 
 export type TranslationTree = typeof en.common;
@@ -1194,3 +1222,5 @@ export type ProfileTranslationTree = typeof en.profile;
 export type SessionsTranslationTree = typeof en.sessions;
 
 export type OpsTranslationTree = typeof en.ops;
+
+export type RbacTranslationTree = typeof en.rbac;

@@ -5,6 +5,7 @@ import {
   type LandingTranslationTree,
   type OpsTranslationTree,
   type ProfileTranslationTree,
+  type RbacTranslationTree,
   type SessionsTranslationTree,
   type TranslationTree,
   type UsersTranslationTree,
@@ -29,6 +30,7 @@ export const namespaces = [
   "profile",
   "sessions",
   "ops",
+  "rbac",
 ] as const;
 export type AppNamespace = (typeof namespaces)[number];
 
@@ -44,6 +46,7 @@ const bundles = { en, es, pt } satisfies Record<
     profile: ProfileTranslationTree;
     sessions: SessionsTranslationTree;
     ops: OpsTranslationTree;
+    rbac: RbacTranslationTree;
   }
 >;
 
