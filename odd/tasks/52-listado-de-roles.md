@@ -29,14 +29,14 @@ Source: estándares del repo.
 
 ## Tasks
 
-- **T1** — S1, S10 · `src/routes/roles-route.tsx`, `src/routes/index.tsx`, `src/routes/routes.test.tsx`: ruta `/app/roles` con `RequireSection` (el navegador ya declara la entrada con `role:read`) y orden de hijos actualizado · commit: pendiente de autorización humana
-- **T2** — S2, S7, S13 · `src/features/rbac/types.ts`, `src/features/rbac/api.ts`, `src/features/rbac/hooks/use-roles.ts`: esquema zod del rol (`_id`, `name`, `description`, `permissionIds`, `isSystem`, `isDefault`), `GET /roles?page=1&limit=100` y query `["rbac","roles"]` · commit: pendiente de autorización humana
-- **T3** — S4, S8 · `src/features/rbac/roles-columns.tsx`: seis columnas (Nombre, Descripción, Sistema, Por defecto, Permisos, Acciones), `Badge` para `isSystem`/`isDefault` y botón de acción con `aria-label` por rol · commit: pendiente de autorización humana
-- **T4** — S3, S5, S9 · `src/features/rbac/role-permissions-sheet.tsx`: `Sheet` con la lista de `permissionIds` del rol · commit: pendiente de autorización humana
-- **T5** — S2, S7 · `src/features/rbac/roles-page.tsx`: cabecera, `DataTable`, estados de carga/vacío/error con reintento · commit: pendiente de autorización humana
-- **T6** — S6, S12 · `src/lib/i18n/locales/{en,es,pt}.ts`, `src/lib/i18n/resources.ts`: namespace `rbac` con `rbac.roles.*` en los tres idiomas, `RbacTranslationTree` y registro en `namespaces`/`bundles` · commit: pendiente de autorización humana
-- **T7** — S11 · `src/features/rbac/roles-page.integration.test.tsx`: MSW inline para `GET /roles`, 9 tests (tabla, badges, estado vacío, error + reintento, detalle por rol, dos de axe) · commit: pendiente de autorización humana
-- **T8** — S15, S16 · gate local `make ci` bajo Node 22 y registro en el documento · commit: pendiente de autorización humana
+- **T1** — S1, S10 · `src/routes/roles-route.tsx`, `src/routes/index.tsx`, `src/routes/routes.test.tsx`: ruta `/app/roles` con `RequireSection` (el navegador ya declara la entrada con `role:read`) y orden de hijos actualizado · commit: 672cd1f
+- **T2** — S2, S7, S13 · `src/features/rbac/types.ts`, `src/features/rbac/api.ts`, `src/features/rbac/hooks/use-roles.ts`: esquema zod del rol (`_id`, `name`, `description`, `permissionIds`, `isSystem`, `isDefault`), `GET /roles?page=1&limit=100` y query `["rbac","roles"]` · commit: 672cd1f
+- **T3** — S4, S8 · `src/features/rbac/roles-columns.tsx`: seis columnas (Nombre, Descripción, Sistema, Por defecto, Permisos, Acciones), `Badge` para `isSystem`/`isDefault` y botón de acción con `aria-label` por rol · commit: 672cd1f
+- **T4** — S3, S5, S9 · `src/features/rbac/role-permissions-sheet.tsx`: `Sheet` con la lista de `permissionIds` del rol · commit: 672cd1f
+- **T5** — S2, S7 · `src/features/rbac/roles-page.tsx`: cabecera, `DataTable`, estados de carga/vacío/error con reintento · commit: 672cd1f
+- **T6** — S6, S12 · `src/lib/i18n/locales/{en,es,pt}.ts`, `src/lib/i18n/resources.ts`: namespace `rbac` con `rbac.roles.*` en los tres idiomas, `RbacTranslationTree` y registro en `namespaces`/`bundles` · commit: 672cd1f
+- **T7** — S11 · `src/features/rbac/roles-page.integration.test.tsx`: MSW inline para `GET /roles`, 9 tests (tabla, badges, estado vacío, error + reintento, detalle por rol, dos de axe) · commit: 672cd1f
+- **T8** — S15, S16 · gate local `make ci` bajo Node 22 y registro en el documento · commit: 672cd1f
 
 ## Log
 
@@ -48,3 +48,4 @@ Source: estándares del repo.
 - **L2** — Bootstrap: board `ui-user` #6 (project `PVT_kwDOBxekRc4Bpt0O`) → issue #52 en `Todo`, sin `Estimate`, assignee `leandrojaviercepeda`, sin bloqueos por issues abiertos. Candidatos presentados: #52 (recomendado), #56, #49, #45. Elección del humano: «#52 Listado de roles — Estimate 3 (recomendado)» y confirmación del Estimate: «3 (recomendado para #52)».
 - **L3** — Board actualizado: item `PVTI_lADOBxekRc4Bpt0OzhFLfQw`, `Estimate=3` (`PVTF_lADOBxekRc4Bpt0OzhoIIE8`), `Status=In Progress` (opción `47fc9ee4`). Verificado por GraphQL: `{'Status': 'In Progress', 'Estimate': 3.0}`. Rama `feature/52-construir-listado-de-roles` creada desde `origin/develop` con `--no-track`, 0 commits sobre la base.
 - **L7** — T8: gate local `make ci` (lint + typecheck + test:coverage + build) **exit 0** bajo Node 22 (`~/.nvm/versions/node/v22.23.4`); 419 archivos revisados por Biome, bundle construido. `assess` de RDD: `rddLine: on`, `risk: medium`, `nativeReviewOutcome: unknown` porque el candidato tiene archivos sin trackear y todavía no hay commit (el repo exige autorización humana explícita por commit exacto); plan devuelto: `writerSelfVerification: true`, `independentVerifier: false`, `structuralReadbackOnly: false`. Sin commits: pendiente de autorización humana.
+- **L8** — Slice entregado: commit `672cd1f` «feat(rbac): add the roles listing with permission detail» (16 archivos, 686 inserciones, 690 líneas de autor sobre `origin/develop` — por encima de la guía de ~400, registrado como límite del slice). Push de la rama, PR #166 abierto a `develop` (https://github.com/countergank/ui-user/pull/166). Board `ui-user` #6 verificado por GraphQL: `{'Status': 'In Review', 'Estimate': 3.0}`. `assess` del rango commiteado (`baseRef` = `74c06fd`, `committedOnly`): `risk: medium`, `changedPaths: 16`, `changedLines: 690`, `reviewDue: false` (`under_budget`), `rddLine: on`: no se inicia linaje nativo. `git rev-list --count origin/develop..HEAD` = 1.
