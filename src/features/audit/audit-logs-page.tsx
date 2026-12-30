@@ -189,7 +189,7 @@ export function AuditLogsPage() {
                 ))}
                 <Input
                   type="date"
-                  max={today}
+                  max={params.filters.to ?? today}
                   className="w-44 bg-canvas"
                   aria-label={t("audit.filters.from")}
                   value={params.filters.from ?? ""}
@@ -199,6 +199,7 @@ export function AuditLogsPage() {
                 />
                 <Input
                   type="date"
+                  min={params.filters.from ?? undefined}
                   max={today}
                   className="w-44 bg-canvas"
                   aria-label={t("audit.filters.to")}
