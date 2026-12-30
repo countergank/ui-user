@@ -227,6 +227,61 @@ describe("audit logs page — MSW", () => {
     }
   });
 
+  it("keeps the range ordered so from can never pass to (S1)", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-18T12:00:00.000Z"));
+
+    try {
+      renderPage("/app/audit?from=2026-11-05&to=2026-11-12");
+      await expectEntry();
+
+      expect(screen.getByLabelText(tOps("audit.filters.from"))).toHaveAttribute(
+        "max",
+        "2026-11-12",
+      );
+      expect(screen.getByLabelText(tOps("audit.filters.to"))).toHaveAttribute("min", "2026-11-05");
+      expect(screen.getByLabelText(tOps("audit.filters.to"))).toHaveAttribute("max", "2026-11-18");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("lifts the from ceiling when only from is picked (S1)", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-18T12:00:00.000Z"));
+
+    try {
+      renderPage("/app/audit?from=2026-11-05");
+      await expectEntry();
+
+      expect(screen.getByLabelText(tOps("audit.filters.from"))).toHaveAttribute(
+        "max",
+        "2026-11-18",
+      );
+      expect(screen.getByLabelText(tOps("audit.filters.to"))).toHaveAttribute("min", "2026-11-05");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("bounds from by to and leaves to open below when only to is picked (S1)", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-18T12:00:00.000Z"));
+
+    try {
+      renderPage("/app/audit?to=2026-11-12");
+      await expectEntry();
+
+      expect(screen.getByLabelText(tOps("audit.filters.from"))).toHaveAttribute(
+        "max",
+        "2026-11-12",
+      );
+      expect(screen.getByLabelText(tOps("audit.filters.to"))).not.toHaveAttribute("min");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("writes the date range and the text filters through to the URL (S1)", async () => {
     renderPage();
     await expectEntry();
