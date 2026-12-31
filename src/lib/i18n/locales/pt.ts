@@ -5,6 +5,7 @@ import type {
   LandingTranslationTree,
   OpsTranslationTree,
   ProfileTranslationTree,
+  RbacTranslationTree,
   SessionsTranslationTree,
   TranslationTree,
   UsersTranslationTree,
@@ -20,6 +21,7 @@ export const pt: {
   profile: ProfileTranslationTree;
   sessions: SessionsTranslationTree;
   ops: OpsTranslationTree;
+  rbac: RbacTranslationTree;
 } = {
   common: {
     meta: {
@@ -1200,6 +1202,33 @@ export const pt: {
         copied: "Copiado",
         copyFailed: "Falha ao copiar",
       },
+    },
+  },
+  rbac: {
+    roles: {
+      title: "Papéis e permissões",
+      subtitle:
+        "{{permissions}} permissões em {{categories}} categorias · {{systemRoles}} papéis de sistema",
+      badges: {
+        system: "Sistema",
+        default: "Padrão",
+      },
+      card: {
+        permissionsAssigned: "{{count}} permissões atribuídas",
+        membersPending: "Membros: pendente",
+      },
+      matrix: {
+        title: "Matriz de permissões por papel",
+        endpoint: "PUT /roles/:id/permissions",
+        permission: "Permissão",
+        categories: {
+          user: "Usuário",
+          system: "Sistema",
+        },
+        groupCount: "{{count}} permissões",
+        granted: "Concedido",
+      },
+      empty: "Não há papéis para mostrar.",
     },
   },
 };

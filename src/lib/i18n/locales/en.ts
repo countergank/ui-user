@@ -1175,6 +1175,33 @@ export const en = {
       },
     },
   },
+  rbac: {
+    roles: {
+      title: "Roles and permissions",
+      subtitle:
+        "{{permissions}} permissions in {{categories}} categories · {{systemRoles}} system roles",
+      badges: {
+        system: "System",
+        default: "Default",
+      },
+      card: {
+        permissionsAssigned: "{{count}} permissions assigned",
+        membersPending: "Members: pending",
+      },
+      matrix: {
+        title: "Permission matrix by role",
+        endpoint: "PUT /roles/:id/permissions",
+        permission: "Permission",
+        categories: {
+          user: "User",
+          system: "System",
+        },
+        groupCount: "{{count}} permissions",
+        granted: "Granted",
+      },
+      empty: "There are no roles to show.",
+    },
+  },
 };
 
 export type TranslationTree = typeof en.common;
@@ -1194,3 +1221,5 @@ export type ProfileTranslationTree = typeof en.profile;
 export type SessionsTranslationTree = typeof en.sessions;
 
 export type OpsTranslationTree = typeof en.ops;
+
+export type RbacTranslationTree = typeof en.rbac;

@@ -96,18 +96,18 @@ describe("route guards", () => {
 
   it("with a session and the permission, the section renders inside the console shell", async () => {
     startSession();
-    const memoryRouter = renderApp("/app/roles", ["role:read"]);
+    const memoryRouter = renderApp("/app/settings/deliveries", ["role:read"]);
 
     expect(
       await screen.findByRole("heading", { level: 1, name: tConsole("placeholder.title") }),
     ).toBeInTheDocument();
-    expect(memoryRouter.state.location.pathname).toBe("/app/roles");
+    expect(memoryRouter.state.location.pathname).toBe("/app/settings/deliveries");
     expect(screen.getByRole("navigation", { name: tConsole("nav.label") })).toBeInTheDocument();
   });
 
   it("keeps the current route when the session expires in flight (COU-323)", async () => {
     startSession();
-    const memoryRouter = renderApp("/app/roles", ["role:read"]);
+    const memoryRouter = renderApp("/app/settings/deliveries", ["role:read"]);
 
     expect(
       await screen.findByRole("heading", { level: 1, name: tConsole("placeholder.title") }),
@@ -120,7 +120,7 @@ describe("route guards", () => {
     await waitFor(() => {
       expect(memoryRouter.state.location.pathname).toBe("/login");
     });
-    expect(memoryRouter.state.location.search).toBe("?redirect=%2Fapp%2Froles");
+    expect(memoryRouter.state.location.search).toBe("?redirect=%2Fapp%2Fsettings%2Fdeliveries");
   });
 
   it("with a session but without the permission, the section is /forbidden, not a 404", async () => {
