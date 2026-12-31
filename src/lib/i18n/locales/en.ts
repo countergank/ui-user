@@ -1178,29 +1178,28 @@ export const en = {
   rbac: {
     roles: {
       title: "Roles and permissions",
-      columns: {
-        name: "Name",
-        description: "Description",
-        system: "System",
-        default: "Default",
-        permissions: "Permissions",
-        actions: "Actions",
-      },
+      subtitle:
+        "{{permissions}} permissions in {{categories}} categories · {{systemRoles}} system roles",
       badges: {
         system: "System",
         default: "Default",
       },
-      actions: {
-        view: "View permissions",
-        viewRole: "View permissions of {{role}}",
+      card: {
+        permissionsAssigned: "{{count}} permissions assigned",
+        membersPending: "Members: pending",
+      },
+      matrix: {
+        title: "Permission matrix by role",
+        endpoint: "PUT /roles/:id/permissions",
+        permission: "Permission",
+        categories: {
+          user: "User",
+          system: "System",
+        },
+        groupCount: "{{count}} permissions",
+        granted: "Granted",
       },
       empty: "There are no roles to show.",
-      detail: {
-        title: "Permissions of {{role}}",
-        description: "Permissions assigned to the role.",
-        permissions: "Permissions",
-        empty: "This role has no permissions assigned.",
-      },
     },
   },
 };

@@ -1207,29 +1207,28 @@ export const pt: {
   rbac: {
     roles: {
       title: "Papéis e permissões",
-      columns: {
-        name: "Nome",
-        description: "Descrição",
-        system: "Sistema",
-        default: "Padrão",
-        permissions: "Permissões",
-        actions: "Ações",
-      },
+      subtitle:
+        "{{permissions}} permissões em {{categories}} categorias · {{systemRoles}} papéis de sistema",
       badges: {
         system: "Sistema",
         default: "Padrão",
       },
-      actions: {
-        view: "Ver permissões",
-        viewRole: "Ver permissões de {{role}}",
+      card: {
+        permissionsAssigned: "{{count}} permissões atribuídas",
+        membersPending: "Membros: pendente",
+      },
+      matrix: {
+        title: "Matriz de permissões por papel",
+        endpoint: "PUT /roles/:id/permissions",
+        permission: "Permissão",
+        categories: {
+          user: "Usuário",
+          system: "Sistema",
+        },
+        groupCount: "{{count}} permissões",
+        granted: "Concedido",
       },
       empty: "Não há papéis para mostrar.",
-      detail: {
-        title: "Permissões de {{role}}",
-        description: "Permissões atribuídas ao papel.",
-        permissions: "Permissões",
-        empty: "Este papel não tem permissões atribuídas.",
-      },
     },
   },
 };

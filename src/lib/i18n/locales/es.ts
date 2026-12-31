@@ -1209,29 +1209,28 @@ export const es: {
   rbac: {
     roles: {
       title: "Roles y permisos",
-      columns: {
-        name: "Nombre",
-        description: "Descripción",
-        system: "Sistema",
-        default: "Por defecto",
-        permissions: "Permisos",
-        actions: "Acciones",
-      },
+      subtitle:
+        "{{permissions}} permisos en {{categories}} categorías · {{systemRoles}} roles de sistema",
       badges: {
         system: "Sistema",
         default: "Por defecto",
       },
-      actions: {
-        view: "Ver permisos",
-        viewRole: "Ver permisos de {{role}}",
+      card: {
+        permissionsAssigned: "{{count}} permisos asignados",
+        membersPending: "Miembros: pendiente",
+      },
+      matrix: {
+        title: "Matriz de permisos por rol",
+        endpoint: "PUT /roles/:id/permissions",
+        permission: "Permiso",
+        categories: {
+          user: "Usuario",
+          system: "Sistema",
+        },
+        groupCount: "{{count}} permisos",
+        granted: "Concedido",
       },
       empty: "No hay roles para mostrar.",
-      detail: {
-        title: "Permisos de {{role}}",
-        description: "Permisos asignados al rol.",
-        permissions: "Permisos",
-        empty: "Este rol no tiene permisos asignados.",
-      },
     },
   },
 };
